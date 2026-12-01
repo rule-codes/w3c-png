@@ -1,0 +1,13 @@
+# .github/metadata.yaml
+# Triaged by AI-assisted bulk pass (2026-04-29).
+description: "Swift implementation of W3C Portable Network Graphics (PNG) Specification (Third Edition): reading and writing."
+topics:
+  - standards
+  - w3c
+  - png
+  - image-format
+  - graphics
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: standards
