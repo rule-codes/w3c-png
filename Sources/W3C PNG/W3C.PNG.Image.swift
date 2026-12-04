@@ -81,7 +81,7 @@ extension W3C.PNG.Image {
         *,
         deprecated,
         message:
-            "rewrite: W3C.PNG.Image(width: Cardinal(UInt(clamping: $0)), height: Cardinal(UInt(clamping: $1)), colorType: $2, bitDepth: Cardinal(UInt(clamping: $3)), rawPixels: $4, palette: $5, cicp: $6, sRGB: $7, gamma: $8)"
+            "rewrite: Image.init(width: Cardinal(UInt(clamping: $0)), height: Cardinal(UInt(clamping: $1)), colorType: $2, bitDepth: Cardinal(UInt(clamping: $3)), rawPixels: $4, palette: $5, cicp: $6, sRGB: $7, gamma: $8)"
     )
     public init(
         width: some BinaryInteger,
