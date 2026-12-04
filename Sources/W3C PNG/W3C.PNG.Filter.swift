@@ -61,3 +61,13 @@ extension W3C.PNG.Filter {
         Byte(rawValue)
     }
 }
+
+extension W3C.PNG.Filter {
+
+    init(_ byte: Byte) throws(W3C.PNG.ParseError) {
+        guard let filter = Self(rawValue: byte.underlying) else {
+            throw .invalidFilter(byte)
+        }
+        self = filter
+    }
+}

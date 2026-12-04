@@ -23,16 +23,13 @@ extension `W3C.PNG.Image Tests` {
                 try W3C.PNG.Image(width: 1, height: 0, colorType: .grayscale, bitDepth: 8, rawPixels: [])
             }
             #expect(throws: W3C.PNG.Image.Error.dimensions) {
-                try W3C.PNG.Image(width: -1, height: 1, colorType: .grayscale, bitDepth: 8, rawPixels: [])
-            }
-            #expect(throws: W3C.PNG.Image.Error.dimensions) {
-                try W3C.PNG.Image(width: 1 << 31, height: 1, colorType: .grayscale, bitDepth: 8, rawPixels: [])
+                try W3C.PNG.Image(width: Cardinal(UInt(1) << 31), height: 1, colorType: .grayscale, bitDepth: 8, rawPixels: [])
             }
         }
 
         @Test
         func `A bit depth must be one the standard pairs with the color type`() {
-            let invalid: [(W3C.PNG.ColorType, Int)] = [
+            let invalid: [(W3C.PNG.ColorType, Cardinal)] = [
                 (.grayscale, 3), (.grayscale, 32), (.rgb, 4), (.indexed, 16), (.grayscaleAlpha, 4), (.rgba, 1), (.rgba, 0),
             ]
             for (colorType, bitDepth) in invalid {
@@ -53,7 +50,7 @@ extension `W3C.PNG.Image Tests` {
                 try W3C.PNG.Image(width: 3, height: 2, colorType: .rgba, bitDepth: 16, rawPixels: Self.pixels(49))
             }
             #expect(throws: W3C.PNG.Image.Error.pixels) {
-                try W3C.PNG.Image(width: Int(Int32.max), height: Int(Int32.max), colorType: .rgba, bitDepth: 16, rawPixels: [])
+                try W3C.PNG.Image(width: Cardinal(UInt(Int32.max)), height: Cardinal(UInt(Int32.max)), colorType: .rgba, bitDepth: 16, rawPixels: [])
             }
         }
 

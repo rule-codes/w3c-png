@@ -1,4 +1,5 @@
 public import Byte
+public import Cardinal
 public import W3C
 
 extension W3C.PNG {
@@ -24,20 +25,23 @@ extension W3C.PNG {
         public let gamma: Gamma?
 
         public init(
-            width: Int,
-            height: Int,
+            width: Cardinal,
+            height: Cardinal,
             colorType: ColorType,
-            bitDepth: Int,
+            bitDepth: Cardinal,
             rawPixels: [Byte],
             palette: [PaletteEntry]? = nil,
             cicp: CICP? = nil,
             sRGB: Intent? = nil,
             gamma: Gamma? = nil
         ) throws(Error) {
-            guard (1...Int(Int32.max)).contains(width), (1...Int(Int32.max)).contains(height) else {
+            guard
+                let width = Int(exactly: width), let height = Int(exactly: height),
+                (1...Int(Int32.max)).contains(width), (1...Int(Int32.max)).contains(height)
+            else {
                 throw .dimensions
             }
-            guard colorType.bitDepths.contains(bitDepth) else {
+            guard let bitDepth = Int(exactly: bitDepth), colorType.bitDepths.contains(bitDepth) else {
                 throw .bitDepth
             }
             guard let scanline = Self.scanlineByteCount(width: width, colorType: colorType, bitDepth: bitDepth) else {
@@ -67,6 +71,40 @@ extension W3C.PNG {
             self.sRGB = sRGB
             self.gamma = gamma
         }
+    }
+}
+
+extension W3C.PNG.Image {
+
+    @_disfavoredOverload
+    @available(
+        *,
+        deprecated,
+        message:
+            "rewrite: W3C.PNG.Image(width: Cardinal(UInt(clamping: $0)), height: Cardinal(UInt(clamping: $1)), colorType: $2, bitDepth: Cardinal(UInt(clamping: $3)), rawPixels: $4, palette: $5, cicp: $6, sRGB: $7, gamma: $8)"
+    )
+    public init(
+        width: some BinaryInteger,
+        height: some BinaryInteger,
+        colorType: W3C.PNG.ColorType,
+        bitDepth: some BinaryInteger,
+        rawPixels: [Byte],
+        palette: [W3C.PNG.PaletteEntry]? = nil,
+        cicp: W3C.PNG.CICP? = nil,
+        sRGB: W3C.PNG.Intent? = nil,
+        gamma: W3C.PNG.Gamma? = nil
+    ) throws(Error) {
+        try self.init(
+            width: Cardinal(UInt(clamping: width)),
+            height: Cardinal(UInt(clamping: height)),
+            colorType: colorType,
+            bitDepth: Cardinal(UInt(clamping: bitDepth)),
+            rawPixels: rawPixels,
+            palette: palette,
+            cicp: cicp,
+            sRGB: sRGB,
+            gamma: gamma
+        )
     }
 }
 

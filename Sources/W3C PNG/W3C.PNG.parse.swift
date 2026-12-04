@@ -102,10 +102,10 @@ extension W3C.PNG {
 
         do throws(Image.Error) {
             return try Image(
-                width: header.width,
-                height: header.height,
+                width: Cardinal(UInt(clamping: header.width)),
+                height: Cardinal(UInt(clamping: header.height)),
                 colorType: header.colorType,
-                bitDepth: header.bitDepth,
+                bitDepth: Cardinal(UInt(clamping: header.bitDepth)),
                 rawPixels: rawPixels,
                 palette: palette,
                 cicp: cicp,
@@ -237,11 +237,7 @@ extension W3C.PNG {
 
         for y in 0..<height {
             let scanlineStart = y * scanlineWithFilter
-            let filterByte = data[scanlineStart].underlying
-
-            guard let filterType = Filter(rawValue: filterByte) else {
-                throw .invalidFilter(data[scanlineStart])
-            }
+            let filterType = try Filter(data[scanlineStart])
 
             let rawScanline = Array(
                 data[(scanlineStart + 1)..<(scanlineStart + scanlineWithFilter)]

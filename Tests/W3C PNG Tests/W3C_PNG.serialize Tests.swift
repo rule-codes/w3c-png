@@ -41,10 +41,10 @@ extension `W3C.PNG.serialize Tests` {
             }
             : nil
         return try W3C.PNG.Image(
-            width: width,
-            height: height,
+            width: Cardinal(UInt(width)),
+            height: Cardinal(UInt(height)),
             colorType: colorType,
-            bitDepth: bitDepth,
+            bitDepth: Cardinal(UInt(bitDepth)),
             rawPixels: pixels,
             palette: palette
         )
@@ -106,10 +106,10 @@ extension `W3C.PNG.serialize Tests` {
                 for intent in intents {
                     for gamma in gammas {
                         let image = try W3C.PNG.Image(
-                            width: base.width,
-                            height: base.height,
+                            width: Cardinal(UInt(base.width)),
+                            height: Cardinal(UInt(base.height)),
                             colorType: base.colorType,
-                            bitDepth: base.bitDepth,
+                            bitDepth: Cardinal(UInt(base.bitDepth)),
                             rawPixels: base.rawPixels,
                             cicp: cicp,
                             sRGB: intent,

@@ -29,6 +29,7 @@ let package = Package(
             url: "https://github.com/rule-codes/byte",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
     ],
     targets: [
         .target(
@@ -45,6 +46,7 @@ let package = Package(
                     package: "binary"
                 ),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
             ]
         ),
         .testTarget(
