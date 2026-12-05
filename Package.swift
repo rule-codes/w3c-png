@@ -40,7 +40,7 @@ let package = Package(
                     name: "Standard Library Extensions",
                     package: "standard-library-extensions"
                 ),
-                .product(name: "RFC 1950", package: "ietf-rfc-1950"),
+                .product(name: "IETF RFC 1950", package: "ietf-rfc-1950"),
                 .product(
                     name: "Binary",
                     package: "binary"

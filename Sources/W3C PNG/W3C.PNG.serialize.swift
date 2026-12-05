@@ -1,6 +1,6 @@
 internal import Binary
 public import Byte
-public import RFC_1950
+public import IETF_RFC_1950
 public import W3C
 
 extension W3C.PNG {
