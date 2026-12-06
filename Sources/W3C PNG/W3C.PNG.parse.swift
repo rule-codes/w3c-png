@@ -264,7 +264,7 @@ extension W3C.PNG {
     ) -> [Byte] {
         var result = scanline
         guard filter != .none else { return result }
-        result.indices.forEach { i in
+        for i in result.indices {
             let hasLeft = i >= bytesPerPixel
             let left = hasLeft ? result[i - bytesPerPixel].underlying : 0
             let aboveLeft = hasLeft ? previous[i - bytesPerPixel].underlying : 0
@@ -343,10 +343,10 @@ extension W3C.PNG {
             )
             offset += passSize.partialValue
 
-            (0..<passHeight).forEach { passY in
+            for passY in (0..<passHeight) {
                 let targetRow = (pass.yStart + passY * pass.yStep) * scanlineBytes
                 let sourceRow = passY * passScanlineBytes
-                (0..<passWidth).forEach { passX in
+                for passX in (0..<passWidth) {
                     copyPixel(
                         from: passPixels,
                         at: sourceRow,
