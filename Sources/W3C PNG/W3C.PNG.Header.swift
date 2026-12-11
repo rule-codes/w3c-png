@@ -3,7 +3,6 @@ public import W3C
 
 extension W3C.PNG {
 
-    /// The image description in a PNG datastream's IHDR chunk, read without decoding the image.
     public struct Header: Sendable, Hashable {
 
         public let width: Int
@@ -18,18 +17,11 @@ extension W3C.PNG {
 
 extension W3C.PNG.Header {
 
-    /// The number of bytes from the start of a PNG datastream that `init(parsing:)` reads:
-    /// the 8-byte signature and the 25-byte IHDR chunk.
     public static let byteCount = 33
 }
 
 extension W3C.PNG.Header {
 
-    /// Reads the signature and the IHDR chunk at the start of `data`, and nothing after them.
-    ///
-    /// Only the first `byteCount` bytes are read, so a prefix of a file is enough. The IHDR
-    /// chunk must be the first chunk, hold exactly 13 bytes and carry a correct CRC, and its
-    /// fields must be ones `W3C.PNG.parse(_:)` accepts.
     public init(parsing data: [Byte]) throws(W3C.PNG.ParseError) {
         guard data.count >= 8, data[0..<8].elementsEqual(W3C.PNG.signature) else {
             throw .invalidSignature

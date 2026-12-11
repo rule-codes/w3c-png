@@ -7,7 +7,6 @@ enum `W3C PNG Header Tests` {}
 
 extension `W3C PNG Header Tests` {
 
-    /// A signature followed by one chunk, with the CRC computed over the type and data.
     fileprivate static func datastream(
         type: [UInt8] = [0x49, 0x48, 0x44, 0x52],
         data: [UInt8]
