@@ -34,7 +34,7 @@ extension W3C.PNG {
 
             switch chunkType {
             case "IHDR":
-                ihdr = try parseIHDR(Array(data[chunkDataStart..<chunkDataEnd]))
+                ihdr = try parseIHDR(data[chunkDataStart..<chunkDataEnd])
 
             case "PLTE":
                 palette = try parsePLTE(Array(data[chunkDataStart..<chunkDataEnd]))
@@ -133,33 +133,37 @@ extension W3C.PNG {
         let isInterlaced: Bool
     }
 
-    static func parseIHDR(_ data: [Byte]) throws(ParseError) -> IHDR {
+    static func parseIHDR(_ data: ArraySlice<Byte>) throws(ParseError) -> IHDR {
         guard data.count >= 13 else {
             throw .invalidIHDR
         }
 
-        let width = Int(readUInt32BE(data, at: 0))
-        let height = Int(readUInt32BE(data, at: 4))
+        let base = data.startIndex
+        guard let width = UInt32(bytes: data[base..<base + 4], endianness: .big).map(Int.init),
+            let height = UInt32(bytes: data[base + 4..<base + 8], endianness: .big).map(Int.init)
+        else {
+            throw .invalidIHDR
+        }
         guard (1...Int(Int32.max)).contains(width), (1...Int(Int32.max)).contains(height) else {
             throw .invalidIHDR
         }
-        let bitDepth = Int(data[8].underlying)
-        let colorTypeRaw = data[9].underlying
+        let bitDepth = Int(data[base + 8].underlying)
+        let colorTypeRaw = data[base + 9].underlying
 
         guard let colorType = ColorType(rawValue: colorTypeRaw) else {
-            throw .unsupportedColorType(data[9])
+            throw .unsupportedColorType(data[base + 9])
         }
 
         guard colorType.bitDepths.contains(bitDepth) else {
             throw .unsupportedBitDepth(bitDepth)
         }
 
-        guard data[10].underlying == 0, data[11].underlying == 0 else {
+        guard data[base + 10].underlying == 0, data[base + 11].underlying == 0 else {
             throw .invalidIHDR
         }
 
         let isInterlaced: Bool
-        switch data[12].underlying {
+        switch data[data.startIndex + 12].underlying {
         case 0:
             isInterlaced = false
 

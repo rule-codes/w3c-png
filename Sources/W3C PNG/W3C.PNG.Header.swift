@@ -43,7 +43,7 @@ extension W3C.PNG.Header {
             throw .crcMismatch
         }
 
-        let ihdr = try W3C.PNG.parseIHDR(Array(data[16..<29]))
+        let ihdr = try W3C.PNG.parseIHDR(data[16..<29])
         self.init(width: ihdr.width, height: ihdr.height, bitDepth: ihdr.bitDepth, colorType: ihdr.colorType)
     }
 }
