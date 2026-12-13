@@ -18,19 +18,21 @@
                 Benchmark.consume(W3C.PNG.PaletteEntry(r: Byte(bitPattern: 1), g: Byte(bitPattern: 2), b: Byte(bitPattern: 3)))
             }
             Self.record("W3C.PNG.Image.init(width:height:colorType:bitDepth:rawPixels:palette:cicp:sRGB:gamma:)", expected: 0) {
-                Benchmark.consume(
-                    try? W3C.PNG.Image(
-                        width: 2,
-                        height: 2,
-                        colorType: .rgb,
-                        bitDepth: 8,
-                        rawPixels: pixels,
-                        palette: palette,
-                        cicp: .sRGB,
-                        sRGB: .perceptual,
-                        gamma: .sRGB
+                do {
+                    Benchmark.consume(
+                        try W3C.PNG.Image(
+                            width: 2,
+                            height: 2,
+                            colorType: .rgb,
+                            bitDepth: 8,
+                            rawPixels: pixels,
+                            palette: palette,
+                            cicp: .sRGB,
+                            sRGB: .perceptual,
+                            gamma: .sRGB
+                        )
                     )
-                )
+                } catch {}
             }
             Self.record("W3C.PNG.Image.scanlineByteCount", expected: 0) { Benchmark.consume(image.scanlineByteCount) }
             Self.record("W3C.PNG.serialize(_:filter:level:)", expected: 20) { Benchmark.consume(W3C.PNG.serialize(image)) }
@@ -39,8 +41,12 @@
                 W3C.PNG.serialize(image, into: &output)
                 Benchmark.consume(output)
             }
-            Self.record("W3C.PNG.Header.init(parsing:)", expected: 0) { Benchmark.consume(try? W3C.PNG.Header(parsing: bytes)) }
-            Self.record("W3C.PNG.parse(_:)", expected: 13) { Benchmark.consume(try? W3C.PNG.parse(bytes)) }
+            Self.record("W3C.PNG.Header.init(parsing:)", expected: 0) {
+                do { Benchmark.consume(try W3C.PNG.Header(parsing: bytes)) } catch {}
+            }
+            Self.record("W3C.PNG.parse(_:)", expected: 13) {
+                do { Benchmark.consume(try W3C.PNG.parse(bytes)) } catch {}
+            }
         }
     }
 #endif

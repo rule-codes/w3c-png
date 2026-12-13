@@ -76,40 +76,6 @@ extension W3C.PNG {
 
 extension W3C.PNG.Image {
 
-    @_disfavoredOverload
-    @available(
-        *,
-        deprecated,
-        message:
-            "rewrite: Image.init(width: Cardinal(UInt(clamping: $0)), height: Cardinal(UInt(clamping: $1)), colorType: $2, bitDepth: Cardinal(UInt(clamping: $3)), rawPixels: $4, palette: $5, cicp: $6, sRGB: $7, gamma: $8)"
-    )
-    public init(
-        width: some BinaryInteger,
-        height: some BinaryInteger,
-        colorType: W3C.PNG.ColorType,
-        bitDepth: some BinaryInteger,
-        rawPixels: [Byte],
-        palette: [W3C.PNG.PaletteEntry]? = nil,
-        cicp: W3C.PNG.CICP? = nil,
-        sRGB: W3C.PNG.Intent? = nil,
-        gamma: W3C.PNG.Gamma? = nil
-    ) throws(Error) {
-        try self.init(
-            width: Cardinal(UInt(clamping: width)),
-            height: Cardinal(UInt(clamping: height)),
-            colorType: colorType,
-            bitDepth: Cardinal(UInt(clamping: bitDepth)),
-            rawPixels: rawPixels,
-            palette: palette,
-            cicp: cicp,
-            sRGB: sRGB,
-            gamma: gamma
-        )
-    }
-}
-
-extension W3C.PNG.Image {
-
     static func scanlineByteCount(width: Int, colorType: W3C.PNG.ColorType, bitDepth: Int) -> Int? {
         let bits = width.multipliedReportingOverflow(by: colorType.channels * bitDepth)
         guard !bits.overflow, bits.partialValue <= Int.max - 7 else { return nil }
