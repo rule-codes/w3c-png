@@ -398,9 +398,6 @@ extension W3C.PNG {
 extension W3C.PNG {
 
     static func readUInt32BE(_ data: [Byte], at offset: Int) -> UInt32 {
-        guard let value = UInt32(bytes: data[offset..<offset + 4], endianness: .big) else {
-            preconditionFailure("A four-byte slice always decodes as UInt32")
-        }
-        return value
+        data[offset..<offset + 4].reduce(0) { $0 << 8 | UInt32($1.underlying) }
     }
 }
