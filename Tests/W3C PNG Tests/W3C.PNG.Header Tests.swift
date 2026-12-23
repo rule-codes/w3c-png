@@ -65,7 +65,7 @@ extension `W3C PNG Header Tests` {
         @Test
         func `an interlaced header reads`() throws {
             let header = try W3C.PNG.Header(parsing: datastream(data: ihdr(width: 3, height: 5, interlace: 1)))
-            #expect(header == W3C.PNG.Header(width: 3, height: 5, bitDepth: 8, colorType: .grayscale))
+            #expect(header == W3C.PNG.Header(width: 3, height: 5, bitDepth: 8, colorType: .grayscale, interlacing: .adam7))
         }
 
         @Test

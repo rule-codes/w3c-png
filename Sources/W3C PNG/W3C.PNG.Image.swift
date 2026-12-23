@@ -24,6 +24,8 @@ extension W3C.PNG {
 
         public let gamma: Gamma?
 
+        public let metadata: Metadata
+
         public init(
             width: Cardinal,
             height: Cardinal,
@@ -33,7 +35,8 @@ extension W3C.PNG {
             palette: [PaletteEntry]? = nil,
             cicp: CICP? = nil,
             sRGB: Intent? = nil,
-            gamma: Gamma? = nil
+            gamma: Gamma? = nil,
+            metadata: Metadata = Metadata()
         ) throws(Error) {
             guard
                 let width = Int(exactly: width), let height = Int(exactly: height),
@@ -61,6 +64,9 @@ extension W3C.PNG {
             case .indexed:
                 guard let palette, (1...(1 << bitDepth)).contains(palette.count) else { throw .palette }
             }
+            if let kind = metadata.misfit(colorType: colorType, bitDepth: bitDepth, palette: palette) {
+                throw .metadata(kind)
+            }
             self.width = width
             self.height = height
             self.colorType = colorType
@@ -70,6 +76,7 @@ extension W3C.PNG {
             self.cicp = cicp
             self.sRGB = sRGB
             self.gamma = gamma
+            self.metadata = metadata
         }
     }
 }

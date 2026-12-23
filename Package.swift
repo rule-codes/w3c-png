@@ -54,7 +54,8 @@ let package = Package(
             dependencies: [
                 .target(name: "W3C PNG"),
                 .product(name: "Byte", package: "byte"),
-            ]
+            ],
+            resources: [.copy("Fixtures")]
         ),
     ],
     swiftLanguageModes: [.v6]

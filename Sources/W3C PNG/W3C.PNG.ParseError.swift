@@ -17,6 +17,10 @@ extension W3C.PNG {
 
         case missingIDAT
 
+        case missingIEND
+
+        case dataAfterIEND
+
         case decompressionFailed
 
         case invalidFilter(Byte)
@@ -28,5 +32,19 @@ extension W3C.PNG {
         case invalidPalette
 
         case crcMismatch
+
+        case truncatedChunk
+
+        case invalidChunkLength(UInt32)
+
+        case invalidChunkType(UInt32)
+
+        case unknownCriticalChunk(Chunk.Kind)
+
+        case misplacedChunk(Chunk.Kind)
+
+        case duplicateChunk(Chunk.Kind)
+
+        case invalidChunk(Chunk.Kind)
     }
 }

@@ -1,3 +1,4 @@
+internal import Byte
 public import W3C
 
 extension W3C.PNG {
@@ -29,4 +30,14 @@ extension W3C.PNG.CICP {
     public static let bt2100HLG = Self(primaries: 9, transfer: 18)
 
     public static let bt709 = Self(primaries: 1, transfer: 1, range: .narrow)
+}
+
+extension W3C.PNG.CICP {
+
+    init?(parsing data: ArraySlice<Byte>) {
+        guard data.count == 4 else { return nil }
+        let fields = data.map(\.underlying)
+        guard fields[2] == 0, let range = Range(rawValue: fields[3]) else { return nil }
+        self.init(primaries: fields[0], transfer: fields[1], range: range)
+    }
 }

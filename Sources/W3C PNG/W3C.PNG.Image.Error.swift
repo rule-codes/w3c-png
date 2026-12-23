@@ -11,5 +11,7 @@ extension W3C.PNG.Image {
         case pixels
 
         case palette
+
+        case metadata(W3C.PNG.Chunk.Kind)
     }
 }

@@ -140,36 +140,26 @@ extension `W3C.PNG.Image Tests` {
         }
 
         @Test
-        func `A malformed color chunk is ignored and the image still reads`() throws {
-            let malformed: [[UInt8]] = [
-                Self.chunk("cICP", [9, 16, 1, 1]), Self.chunk("cICP", [9, 16, 0, 2]), Self.chunk("cICP", [9, 16, 0]),
-                Self.chunk("cICP", [9, 16, 0, 1, 0]), Self.chunk("sRGB", [4]), Self.chunk("sRGB", [0, 0]), Self.chunk("sRGB", []),
-                Self.chunk("gAMA", Self.be32(0)), Self.chunk("gAMA", [0, 0, 1]),
+        func `A malformed color chunk is an invalid chunk`() {
+            let malformed: [(W3C.PNG.Chunk.Kind, [UInt8])] = [
+                (.cICP, [9, 16, 1, 1]), (.cICP, [9, 16, 0, 2]), (.cICP, [9, 16, 0]), (.cICP, [9, 16, 0, 1, 0]),
+                (.sRGB, [4]), (.sRGB, [0, 0]), (.sRGB, []), (.gAMA, Self.be32(0)), (.gAMA, [0, 0, 1]),
             ]
-            for chunk in malformed {
-                let image = try W3C.PNG.parse(Self.png(before: [chunk]))
-                #expect(image.cicp == nil)
-                #expect(image.sRGB == nil)
-                #expect(image.gamma == nil)
-                #expect(image.rawPixels == [Byte(0x7F)])
+            for (kind, data) in malformed {
+                #expect(throws: W3C.PNG.ParseError.invalidChunk(kind)) {
+                    try W3C.PNG.parse(Self.png(before: [Self.chunk(kind.name, data)]))
+                }
             }
         }
 
         @Test
-        func `Color chunks after the image data are ignored and the first of a kind wins`() throws {
-            let late = try W3C.PNG.parse(
-                Self.png(after: [Self.chunk("cICP", [9, 16, 0, 1]), Self.chunk("sRGB", [2]), Self.chunk("gAMA", Self.be32(45455))])
-            )
-            #expect(late.cicp == nil)
-            #expect(late.sRGB == nil)
-            #expect(late.gamma == nil)
-            let twice = try W3C.PNG.parse(
-                Self.png(before: [
-                    Self.chunk("sRGB", [1]), Self.chunk("sRGB", [3]), Self.chunk("gAMA", Self.be32(7)), Self.chunk("gAMA", Self.be32(8)),
-                ])
-            )
-            #expect(twice.sRGB == .relativeColorimetric)
-            #expect(twice.gamma == W3C.PNG.Gamma(scaled: 7))
+        func `A color chunk after the image data is misplaced and a second of a kind a duplicate`() {
+            let chunks: [(W3C.PNG.Chunk.Kind, [UInt8])] = [(.cICP, [9, 16, 0, 1]), (.sRGB, [2]), (.gAMA, Self.be32(45455))]
+            for (kind, data) in chunks {
+                let chunk = Self.chunk(kind.name, data)
+                #expect(throws: W3C.PNG.ParseError.misplacedChunk(kind)) { try W3C.PNG.parse(Self.png(after: [chunk])) }
+                #expect(throws: W3C.PNG.ParseError.duplicateChunk(kind)) { try W3C.PNG.parse(Self.png(before: [chunk, chunk])) }
+            }
         }
 
         @Test
