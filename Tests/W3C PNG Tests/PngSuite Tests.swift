@@ -1,6 +1,8 @@
 import Byte
 import CRC
+import Cardinal
 import Foundation
+import Raster
 import Testing
 
 @testable import W3C_PNG
@@ -40,6 +42,16 @@ extension `PngSuite Tests` {
                 for interlacing in W3C.PNG.Interlacing.allCases {
                     #expect(try W3C.PNG.parse(W3C.PNG.serialize(image, level: .fast, interlacing: interlacing)) == image, "\(name)")
                 }
+            }
+        }
+
+        @Test
+        func `Every valid file goes to 16 bit pixels and back`() throws {
+            for (name, _) in try Self.references() {
+                let image = try Self.image(name)
+                let pixels = try image.rgba(of: UInt16.self)
+                let again = try W3C.PNG.Image(pixels, colorType: image.colorType, bitDepth: Cardinal(UInt(image.bitDepth)))
+                #expect(try again.rgba(of: UInt16.self) == pixels, "\(name)")
             }
         }
 

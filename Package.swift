@@ -31,6 +31,9 @@ let package = Package(
             branch: "main"
         ),
         .package(url: "https://github.com/rule-codes/cardinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
+        .package(url: "https://github.com/rule-codes/raster", branch: "main"),
+        .package(url: "https://github.com/rule-codes/w3c-compositing", branch: "main"),
     ],
     targets: [
         .target(
@@ -49,6 +52,8 @@ let package = Package(
                 ),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Raster", package: "raster"),
             ]
         ),
         .testTarget(
@@ -57,6 +62,10 @@ let package = Package(
                 .target(name: "W3C PNG"),
                 .product(name: "CRC", package: "crc"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Cardinal", package: "cardinal"),
+                .product(name: "Ordinal", package: "ordinal"),
+                .product(name: "Raster", package: "raster"),
+                .product(name: "W3C Compositing", package: "w3c-compositing"),
             ],
             resources: [.copy("Fixtures")]
         ),
