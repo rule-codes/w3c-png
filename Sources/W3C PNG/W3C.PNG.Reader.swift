@@ -1,4 +1,5 @@
 internal import Byte
+import CRC
 import W3C
 
 extension W3C.PNG {
@@ -37,7 +38,7 @@ extension W3C.PNG.Reader {
 
         let start = offset + 8
         let end = start + length
-        guard W3C.PNG.CRC.checksum(data[(offset + 4)..<end]) == W3C.PNG.unsigned(data[end..<(end + 4)]) else {
+        guard CRC<UInt32>.checksum(data[(offset + 4)..<end], .v42) == W3C.PNG.unsigned(data[end..<(end + 4)]) else {
             throw .crcMismatch
         }
         let code = W3C.PNG.unsigned(data[(offset + 4)..<start])

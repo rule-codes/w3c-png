@@ -1,4 +1,5 @@
 public import Byte
+import CRC
 public import W3C
 
 extension W3C.PNG {
@@ -41,7 +42,7 @@ extension W3C.PNG.Header {
             throw .invalidIHDR
         }
 
-        guard W3C.PNG.CRC.checksum(data[12..<29]) == W3C.PNG.unsigned(data[29..<33]) else {
+        guard CRC<UInt32>.checksum(data[12..<29], .v42) == W3C.PNG.unsigned(data[29..<33]) else {
             throw .crcMismatch
         }
 

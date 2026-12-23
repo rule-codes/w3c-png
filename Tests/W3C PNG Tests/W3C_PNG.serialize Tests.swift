@@ -1,4 +1,5 @@
 import Byte
+import CRC
 import Testing
 
 @testable import W3C_PNG
@@ -244,7 +245,7 @@ extension `W3C.PNG.serialize Tests` {
                 let length = file[offset..<(offset + 4)].reduce(0) { $0 << 8 | Int($1.underlying) }
                 let end = offset + 8 + length
                 let stored = file[end..<(end + 4)].reduce(UInt32(0)) { $0 << 8 | UInt32($1.underlying) }
-                #expect(W3C.PNG.CRC.checksum(file[(offset + 4)..<end]) == stored)
+                #expect(CRC<UInt32>.checksum(file[(offset + 4)..<end], .v42) == stored)
                 offset = end + 4
                 count += 1
             }

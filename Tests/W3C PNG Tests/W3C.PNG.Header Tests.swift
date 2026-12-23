@@ -1,4 +1,5 @@
 import Byte
+import CRC
 import Testing
 
 @testable import W3C_PNG
@@ -12,7 +13,7 @@ extension `W3C PNG Header Tests` {
         data: [UInt8]
     ) -> [Byte] {
         let body = (type + data).map(Byte.init(bitPattern:))
-        let crc = W3C.PNG.CRC.checksum(body)
+        let crc = CRC<UInt32>.checksum(body, .v42)
         let length = UInt32(data.count)
         var bytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
         bytes += [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: length >> $0) }

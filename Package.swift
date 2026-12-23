@@ -20,6 +20,7 @@ let package = Package(
             url: "https://github.com/rule-codes/standard-library-extensions",
             branch: "main"
         ),
+        .package(url: "https://github.com/rule-codes/crc", branch: "main"),
         .package(url: "https://github.com/rule-codes/ietf-rfc-1950", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/binary",
@@ -40,6 +41,7 @@ let package = Package(
                     name: "Standard Library Extensions",
                     package: "standard-library-extensions"
                 ),
+                .product(name: "CRC", package: "crc"),
                 .product(name: "IETF RFC 1950", package: "ietf-rfc-1950"),
                 .product(
                     name: "Binary",
@@ -53,6 +55,7 @@ let package = Package(
             name: "W3C PNG Tests",
             dependencies: [
                 .target(name: "W3C PNG"),
+                .product(name: "CRC", package: "crc"),
                 .product(name: "Byte", package: "byte"),
             ],
             resources: [.copy("Fixtures")]

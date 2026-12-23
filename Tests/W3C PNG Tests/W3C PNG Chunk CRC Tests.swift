@@ -27,11 +27,6 @@ extension `W3C PNG Chunk CRC Tests` {
         }
 
         @Test
-        func `the Annex D CRC of the ASCII digits one to nine is CBF43926`() {
-            #expect(W3C.PNG.CRC.checksum(Array("123456789".utf8).map(Byte.init(bitPattern:))) == 0xCBF4_3926)
-        }
-
-        @Test
         func `a PNG with correct chunk CRCs decodes`() throws {
             let image = try W3C.PNG.parse(Self.valid.map(Byte.init(bitPattern:)))
             #expect(image.rawPixels == [Byte(bitPattern: 0x7F)])

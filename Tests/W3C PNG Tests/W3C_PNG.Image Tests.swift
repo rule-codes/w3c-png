@@ -1,4 +1,5 @@
 import Byte
+import CRC
 import Testing
 
 @testable import W3C_PNG
@@ -106,7 +107,7 @@ extension `W3C.PNG.Image Tests` {
 
         private static func chunk(_ type: String, _ data: [UInt8]) -> [UInt8] {
             let body = Array(type.utf8) + data
-            return be32(UInt32(data.count)) + body + be32(W3C.PNG.CRC.checksum(body.map(Byte.init(bitPattern:))))
+            return be32(UInt32(data.count)) + body + be32(CRC<UInt32>.checksum(body, .v42))
         }
 
         private static let data: [UInt8] = [0x78, 0x01, 0x01, 0x02, 0x00, 0xFD, 0xFF, 0x00, 0x7F, 0x00, 0x81, 0x00, 0x80]

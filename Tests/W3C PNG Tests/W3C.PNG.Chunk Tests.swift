@@ -1,4 +1,5 @@
 import Byte
+import CRC
 import Testing
 
 @testable import W3C_PNG
@@ -116,7 +117,7 @@ extension `W3C.PNG.Chunk Tests` {
             var output = Tests.file([Tests.header()])
             let body: [Byte] = [0x61, 0x62, 0x31, 0x64].map { Byte($0) }
             output += [Byte](repeating: Byte(0), count: 4) + body
-            let checksum = W3C.PNG.CRC.checksum(body)
+            let checksum = CRC<UInt32>.checksum(body, .v42)
             output += [24, 16, 8, 0].map { Byte(UInt8(truncatingIfNeeded: checksum >> $0)) }
             #expect(Tests.error(output) == .invalidChunkType(0x6162_3164))
         }

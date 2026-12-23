@@ -1,4 +1,5 @@
 import Byte
+import CRC
 import Foundation
 import Testing
 
@@ -35,7 +36,7 @@ extension `PngSuite Tests` {
             #expect(references.count == 161)
             for (name, checksum) in references {
                 let image = try Self.image(name)
-                #expect(W3C.PNG.CRC.checksum(image.rawPixels) == checksum, "\(name)")
+                #expect(CRC<UInt32>.checksum(image.rawPixels, .v42) == checksum, "\(name)")
                 for interlacing in W3C.PNG.Interlacing.allCases {
                     #expect(try W3C.PNG.parse(W3C.PNG.serialize(image, level: .fast, interlacing: interlacing)) == image, "\(name)")
                 }

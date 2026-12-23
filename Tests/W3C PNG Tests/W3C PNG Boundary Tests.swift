@@ -1,4 +1,5 @@
 import Byte
+import CRC
 import Testing
 
 @testable import W3C_PNG
@@ -14,7 +15,7 @@ extension `W3C PNG Boundary Tests` {
 
         private static func chunk(_ type: String, _ data: [UInt8]) -> [UInt8] {
             let body = Array(type.utf8) + data
-            return be32(UInt32(data.count)) + body + be32(W3C.PNG.CRC.checksum(body.map(Byte.init(bitPattern:))))
+            return be32(UInt32(data.count)) + body + be32(CRC<UInt32>.checksum(body, .v42))
         }
 
         private static func zlibStored(_ data: [UInt8]) -> [UInt8] {

@@ -1,5 +1,6 @@
 internal import Binary
 public import Byte
+import CRC
 public import IETF_RFC_1950
 public import W3C
 
@@ -84,7 +85,7 @@ extension W3C.PNG {
         UInt32(data.count).bytes(into: &chunk, endianness: .big)
         kind.code.bytes(into: &chunk, endianness: .big)
         chunk.append(contentsOf: data)
-        CRC.checksum(chunk[4...]).bytes(into: &chunk, endianness: .big)
+        CRC<UInt32>.checksum(chunk[4...], .v42).bytes(into: &chunk, endianness: .big)
         output.append(contentsOf: chunk)
     }
 
