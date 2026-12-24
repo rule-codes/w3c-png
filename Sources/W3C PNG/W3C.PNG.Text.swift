@@ -26,25 +26,25 @@ extension W3C.PNG {
 
 extension W3C.PNG.Text {
 
-    init?(parsing data: ArraySlice<Byte>, kind: W3C.PNG.Chunk.Kind) {
+    init?(parsing data: ArraySlice<Byte>, kind: W3C.PNG.Chunk.Kind, budget: inout Int) {
         guard let (keyword, rest) = W3C.PNG.Keyword.prefix(of: data) else { return nil }
         switch kind {
         case .tEXt:
             self.init(keyword: keyword, string: W3C.PNG.string(latin: rest), form: .latin)
 
         case .zTXt:
-            guard rest.first == Byte(0), let text = W3C.PNG.inflated(rest.dropFirst()) else { return nil }
+            guard rest.first == Byte(0), let text = W3C.PNG.inflated(rest.dropFirst(), budget: &budget) else { return nil }
             self.init(keyword: keyword, string: W3C.PNG.string(latin: text), form: .latin, compression: .zlib)
 
         case .iTXt:
-            self.init(international: rest, keyword: keyword)
+            self.init(international: rest, keyword: keyword, budget: &budget)
 
         default:
             return nil
         }
     }
 
-    private init?(international data: ArraySlice<Byte>, keyword: W3C.PNG.Keyword) {
+    private init?(international data: ArraySlice<Byte>, keyword: W3C.PNG.Keyword, budget: inout Int) {
         guard
             let flag = data.first, let compression = Compression(rawValue: flag.underlying),
             let method = data.dropFirst().first, compression == .none || method == Byte(0)
@@ -52,7 +52,7 @@ extension W3C.PNG.Text {
         let fields = data.dropFirst(2).split(separator: Byte(0), maxSplits: 2, omittingEmptySubsequences: false)
         guard
             fields.count == 3,
-            let text = compression == .zlib ? W3C.PNG.inflated(fields[2]) : Array(fields[2]),
+            let text = compression == .zlib ? W3C.PNG.inflated(fields[2], budget: &budget) : Array(fields[2]),
             let tag = String(validating: fields[0].lazy.map(\.underlying), as: UTF8.self),
             let language = tag.isEmpty ? .some(nil) : Language(tag).map(Optional.some),
             let translation = String(validating: fields[1].lazy.map(\.underlying), as: UTF8.self),

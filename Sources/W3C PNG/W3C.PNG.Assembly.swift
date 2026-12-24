@@ -17,8 +17,6 @@ extension W3C.PNG {
 
         private(set) var metadata = Metadata()
 
-        private(set) var data: [Byte] = []
-
         private(set) var hasData = false
 
         private var isDataClosed = false
@@ -33,16 +31,15 @@ extension W3C.PNG {
 
 extension W3C.PNG.Assembly {
 
-    mutating func read(_ kind: W3C.PNG.Chunk.Kind, _ body: ArraySlice<Byte>) throws(W3C.PNG.ParseError) {
-        if kind != .idat { isDataClosed = hasData }
+    mutating func read(
+        _ kind: W3C.PNG.Chunk.Kind,
+        _ body: ArraySlice<Byte>,
+        budget: inout Int
+    ) throws(W3C.PNG.ParseError) {
+        isDataClosed = hasData
         switch kind {
         case .plte:
             try readPalette(body)
-
-        case .idat:
-            guard !isDataClosed else { throw .misplacedChunk(.idat) }
-            hasData = true
-            data.append(contentsOf: body)
 
         case .iend:
             return
@@ -51,8 +48,16 @@ extension W3C.PNG.Assembly {
             guard kind.isAncillary else { throw .unknownCriticalChunk(kind) }
             guard let placement = kind.placement else { return keep(kind, body) }
             try check(kind, placement)
-            guard readColor(kind, body) ?? metadata.read(kind, body, header: header) else { throw .invalidChunk(kind) }
+            guard readColor(kind, body) ?? metadata.read(kind, body, header: header, budget: &budget) else {
+                throw budget < 0 ? .exceedsLimit : .invalidChunk(kind)
+            }
         }
+    }
+
+    mutating func startData() throws(W3C.PNG.ParseError) {
+        guard !isDataClosed else { throw .misplacedChunk(.idat) }
+        if !hasData && header.colorType == .indexed && palette == nil { throw .missingPalette }
+        hasData = true
     }
 
     private mutating func readPalette(_ body: ArraySlice<Byte>) throws(W3C.PNG.ParseError) {

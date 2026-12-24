@@ -19,11 +19,18 @@ extension W3C.PNG {
 extension W3C.PNG {
 
     public static func chunks(_ data: [Byte]) throws(ParseError) -> [Chunk] {
-        var reader = try Reader(data)
+        var framing = Framing()
+        var rest = data[...]
         var chunks: [Chunk] = []
-        while let (kind, body) = try reader.next() {
-            chunks.append(Chunk(kind: kind, data: Array(body)))
+        var body: [Byte] = []
+        while let event = try framing.next(&rest) {
+            switch event {
+            case .start: body = []
+            case .body(let piece): body.append(contentsOf: piece)
+            case .end(let kind): chunks.append(Chunk(kind: kind, data: body))
+            }
         }
+        try framing.finish()
         return chunks
     }
 

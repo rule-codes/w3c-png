@@ -54,19 +54,7 @@ extension W3C.PNG {
             guard !required.overflow, rawPixels.count == required.partialValue else {
                 throw .pixels
             }
-            switch colorType {
-            case .grayscale, .grayscaleAlpha:
-                guard palette == nil else { throw .palette }
-
-            case .rgb, .rgba:
-                guard palette.map({ (1...256).contains($0.count) }) ?? true else { throw .palette }
-
-            case .indexed:
-                guard let palette, (1...(1 << bitDepth)).contains(palette.count) else { throw .palette }
-            }
-            if let kind = metadata.misfit(colorType: colorType, bitDepth: bitDepth, palette: palette) {
-                throw .metadata(kind)
-            }
+            try Self.check(colorType: colorType, bitDepth: bitDepth, palette: palette, metadata: metadata)
             self.width = width
             self.height = height
             self.colorType = colorType
@@ -91,5 +79,29 @@ extension W3C.PNG.Image {
 
     public var scanlineByteCount: Int {
         rawPixels.count / height
+    }
+}
+
+extension W3C.PNG.Image {
+
+    static func check(
+        colorType: W3C.PNG.ColorType,
+        bitDepth: Int,
+        palette: [W3C.PNG.PaletteEntry]?,
+        metadata: W3C.PNG.Metadata
+    ) throws(Error) {
+        switch colorType {
+        case .grayscale, .grayscaleAlpha:
+            guard palette == nil else { throw .palette }
+
+        case .rgb, .rgba:
+            guard palette.map({ (1...256).contains($0.count) }) ?? true else { throw .palette }
+
+        case .indexed:
+            guard let palette, (1...(1 << bitDepth)).contains(palette.count) else { throw .palette }
+        }
+        if let kind = metadata.misfit(colorType: colorType, bitDepth: bitDepth, palette: palette) {
+            throw .metadata(kind)
+        }
     }
 }

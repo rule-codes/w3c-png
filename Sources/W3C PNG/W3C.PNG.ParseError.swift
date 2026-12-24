@@ -46,5 +46,7 @@ extension W3C.PNG {
         case duplicateChunk(Chunk.Kind)
 
         case invalidChunk(Chunk.Kind)
+
+        case exceedsLimit
     }
 }

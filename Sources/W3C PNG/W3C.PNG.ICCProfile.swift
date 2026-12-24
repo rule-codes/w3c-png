@@ -19,10 +19,10 @@ extension W3C.PNG {
 
 extension W3C.PNG.ICCProfile {
 
-    init?(parsing data: ArraySlice<Byte>) {
+    init?(parsing data: ArraySlice<Byte>, budget: inout Int) {
         guard
             let (name, rest) = W3C.PNG.Keyword.prefix(of: data), rest.first == Byte(0),
-            let bytes = W3C.PNG.inflated(rest.dropFirst())
+            let bytes = W3C.PNG.inflated(rest.dropFirst(), budget: &budget)
         else { return nil }
         self.init(name: name, bytes: bytes)
     }

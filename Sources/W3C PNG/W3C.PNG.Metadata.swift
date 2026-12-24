@@ -36,7 +36,12 @@ extension W3C.PNG {
 
 extension W3C.PNG.Metadata {
 
-    mutating func read(_ kind: W3C.PNG.Chunk.Kind, _ data: ArraySlice<Byte>, header: W3C.PNG.Header) -> Bool {
+    mutating func read(
+        _ kind: W3C.PNG.Chunk.Kind,
+        _ data: ArraySlice<Byte>,
+        header: W3C.PNG.Header,
+        budget: inout Int
+    ) -> Bool {
         switch kind {
         case .tRNS:
             transparency = W3C.PNG.Transparency(parsing: data, colorType: header.colorType, bitDepth: header.bitDepth)
@@ -47,7 +52,7 @@ extension W3C.PNG.Metadata {
             return chromaticities != nil
 
         case .iCCP:
-            profile = W3C.PNG.ICCProfile(parsing: data)
+            profile = W3C.PNG.ICCProfile(parsing: data, budget: &budget)
             return profile != nil
 
         case .sBIT:
@@ -80,7 +85,7 @@ extension W3C.PNG.Metadata {
             return exif != nil
 
         case .tEXt, .zTXt, .iTXt:
-            guard let text = W3C.PNG.Text(parsing: data, kind: kind) else { return false }
+            guard let text = W3C.PNG.Text(parsing: data, kind: kind, budget: &budget) else { return false }
             texts.append(text)
             return true
 
