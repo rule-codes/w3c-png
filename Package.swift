@@ -34,6 +34,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/ordinal", branch: "main"),
         .package(url: "https://github.com/rule-codes/raster", branch: "main"),
         .package(url: "https://github.com/rule-codes/w3c-compositing", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -54,6 +55,7 @@ let package = Package(
                 .product(name: "Cardinal", package: "cardinal"),
                 .product(name: "Ordinal", package: "ordinal"),
                 .product(name: "Raster", package: "raster"),
+                .product(name: "Product Macro", package: "product"),
             ]
         ),
         .testTarget(
