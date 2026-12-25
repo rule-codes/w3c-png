@@ -48,8 +48,8 @@
                 } catch {}
             }
             Self.record("W3C.PNG.Image.scanlineByteCount", expected: 0) { Benchmark.consume(image.scanlineByteCount) }
-            Self.record("W3C.PNG.serialize(_:filter:level:interlacing:)", expected: 100) { Benchmark.consume(W3C.PNG.serialize(image)) }
-            Self.record("W3C.PNG.serialize(_:into:filter:level:interlacing:)", expected: 97) {
+            Self.record("W3C.PNG.serialize(_:filter:level:interlacing:)", expected: 24) { Benchmark.consume(W3C.PNG.serialize(image)) }
+            Self.record("W3C.PNG.serialize(_:into:filter:level:interlacing:)", expected: 21) {
                 output.removeAll(keepingCapacity: true)
                 W3C.PNG.serialize(image, into: &output)
                 Benchmark.consume(output)
@@ -91,12 +91,12 @@
             Self.record("W3C.PNG.Encoder.init(width:height:colorType:bitDepth:palette:cicp:sRGB:gamma:metadata:filter:level:interlacing:)", expected: 1) {
                 do { Benchmark.consume(try W3C.PNG.Encoder(width: 2, height: 2, colorType: .rgb, bitDepth: 8)) } catch {}
             }
-            Self.record("W3C.PNG.Encoder.update(_:into:)", expected: 5) {
+            Self.record("W3C.PNG.Encoder.update(_:into:)", expected: 4) {
                 var copy = encoder
                 output.removeAll(keepingCapacity: true)
                 do { try copy.update(row, into: &output) } catch {}
             }
-            Self.record("W3C.PNG.Encoder.finish(into:)", expected: 87) {
+            Self.record("W3C.PNG.Encoder.finish(into:)", expected: 12) {
                 output.removeAll(keepingCapacity: true)
                 do { try finished.finish(into: &output) } catch {}
             }

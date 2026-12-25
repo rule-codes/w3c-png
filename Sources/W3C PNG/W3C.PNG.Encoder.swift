@@ -222,6 +222,7 @@ extension W3C.PNG.Encoder {
         var lowest = Int.max
         for candidate in candidates {
             attempt.removeAll(keepingCapacity: true)
+            attempt.reserveCapacity(current.count)
             candidate.apply(to: current, previous: above, bytesPerPixel: bytesPerPixel, into: &attempt)
             guard candidates.count > 1 else {
                 swap(&best, &attempt)
@@ -233,6 +234,10 @@ extension W3C.PNG.Encoder {
                 chosen = candidate
                 swap(&best, &attempt)
             }
+        }
+        if row == 0 {
+            let length = current.count + 1
+            filtered.reserveCapacity(length * min(passes[pass].height, Self.batch / length + 1))
         }
         filtered.append(chosen.byte)
         filtered.append(contentsOf: best)
