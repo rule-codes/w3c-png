@@ -138,5 +138,12 @@
     "claim": "unreachable",
     "reason": "decoder.finish() in the line above throws unless Framing has read an IEND chunk or nothing is wrong, and Framing.close(code:stated:isEmpty:) takes no chunk before IHDR, whose end sets assembly in Decoder.end(_:_:). So assembly is there. It is optional because a decoder has none before the header, so the compiler asks for the else.",
     "writer": 9653
+  },
+  {
+    "place": "Sources/W3C PNG/W3C.PNG.Encoder.swift W3C.PNG.Encoder.batch result",
+    "digest": "8f59224ab3bb7179",
+    "claim": "unnoticeable",
+    "reason": "batch only says how many filtered bytes are collected before they are compressed together, and how many places are reserved for them. With 0 each row is compressed at once: the encoder does more and smaller steps, and give(into:) and close(into:) still cut the same compressed bytes at the same chunkLength, so the file is the same.",
+    "writer": 9653
   }
 ]
