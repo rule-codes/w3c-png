@@ -165,8 +165,8 @@ extension W3C.PNG.Encoder {
         start(into: &output)
         filter(current, rows: size.height)
         if filtered.count >= Self.batch {
-            compressor.update(filtered.prefix(Self.batch), into: &compressed)
-            filtered.removeFirst(min(Self.batch, filtered.count))
+            compressor.update(filtered, into: &compressed)
+            filtered.removeAll(keepingCapacity: true)
             give(into: &output)
         }
         row += 1

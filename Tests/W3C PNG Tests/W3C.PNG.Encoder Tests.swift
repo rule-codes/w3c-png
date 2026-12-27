@@ -54,6 +54,21 @@ struct `W3C.PNG.Encoder Tests` {
     }
 
     @Test
+    func `Bytes of a row longer than a batch come before the last row`() throws {
+        var encoder = try W3C.PNG.Encoder(width: 100_000, height: 5, colorType: .grayscale, bitDepth: 8)
+        var seed: UInt32 = 1
+        var output: [Byte] = []
+        for _ in 0..<4 {
+            let row: [Byte] = (0..<100_000).map { _ in
+                seed = seed &* 1_103_515_245 &+ 12345
+                return Byte(bitPattern: UInt8(truncatingIfNeeded: seed >> 24))
+            }
+            try encoder.update(row, into: &output)
+        }
+        #expect(output.count > 250_000)
+    }
+
+    @Test
     func `A row of another length, a row too many and a missing row are refused`() throws {
         var encoder = try W3C.PNG.Encoder(width: 2, height: 1, colorType: .grayscale, bitDepth: 8)
         var output: [Byte] = []
