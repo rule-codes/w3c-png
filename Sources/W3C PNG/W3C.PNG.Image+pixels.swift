@@ -47,11 +47,8 @@ extension W3C.PNG.Image {
     private func pixels<Pixel>(
         _ pixel: (Ordinal, Ordinal) throws(W3C.PNG.Conversion.Error) -> Pixel
     ) throws(W3C.PNG.Conversion.Error) -> Raster<Pixel> {
-        try Raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height))) {
-            x,
-            y throws(W3C.PNG.Conversion.Error) in
-            try pixel(x, y)
-        }
+        guard let raster = try Raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height)), pixel) else { throw .image(.dimensions) }
+        return raster
     }
 
     private func color(x: Ordinal, y: Ordinal) throws(W3C.PNG.Conversion.Error) -> W3C.PNG.RGBA<UInt16> {
