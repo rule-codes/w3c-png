@@ -66,7 +66,11 @@ extension `W3C PNG Header Tests` {
         @Test
         func `an interlaced header reads`() throws {
             let header = try W3C.PNG.Header(parsing: datastream(data: ihdr(width: 3, height: 5, interlace: 1)))
-            #expect(header == W3C.PNG.Header(width: 3, height: 5, bitDepth: 8, colorType: .grayscale, interlacing: .adam7))
+            #expect(header.width == 3)
+            #expect(header.height == 5)
+            #expect(header.bitDepth == 8)
+            #expect(header.colorType == .grayscale)
+            #expect(header.interlacing == .adam7)
         }
 
         @Test
@@ -130,6 +134,12 @@ extension `W3C PNG Header Tests` {
         @Test
         func `a first chunk that is not IHDR throws missingIHDR`() {
             let bytes = datastream(type: [0x49, 0x44, 0x41, 0x54], data: ihdr())
+            #expect(throws: W3C.PNG.ParseError.missingIHDR) { try W3C.PNG.Header(parsing: bytes) }
+        }
+
+        @Test
+        func `sixteen bytes are enough to see that the first chunk is not IHDR`() {
+            let bytes = Array(datastream(type: [0x49, 0x44, 0x41, 0x54], data: ihdr()).prefix(16))
             #expect(throws: W3C.PNG.ParseError.missingIHDR) { try W3C.PNG.Header(parsing: bytes) }
         }
 

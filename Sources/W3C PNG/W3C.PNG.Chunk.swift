@@ -9,11 +9,21 @@ extension W3C.PNG {
 
         public let data: [Byte]
 
-        public init(kind: Kind, data: [Byte]) {
+        public init?(kind: Kind, data: [Byte]) {
+            guard data.count <= Self.limit else { return nil }
+            self.init(checked: kind, data: data)
+        }
+
+        init(checked kind: Kind, data: [Byte]) {
             self.kind = kind
             self.data = data
         }
     }
+}
+
+extension W3C.PNG.Chunk {
+
+    static var limit: Int { Int(Int32.max) }
 }
 
 extension W3C.PNG {
@@ -27,7 +37,7 @@ extension W3C.PNG {
             switch event {
             case .start: body = []
             case .body(let piece): body.append(contentsOf: piece)
-            case .end(let kind): chunks.append(Chunk(kind: kind, data: body))
+            case .end(let kind): chunks.append(Chunk(checked: kind, data: body))
             }
         }
         try framing.finish()

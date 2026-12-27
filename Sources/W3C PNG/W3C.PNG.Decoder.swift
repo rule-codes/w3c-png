@@ -9,13 +9,9 @@ extension W3C.PNG {
 
         public let limit: Limit
 
-        public private(set) var header: Header?
-
         private var framing = Framing()
 
-        private var assembly: Assembly?
-
-        private var scanlines: Scanlines?
+        private(set) var assembly: Assembly?
 
         private var decompressor = IETF.RFC.`1950`.Decompressor()
 
@@ -31,16 +27,18 @@ extension W3C.PNG {
 
         private var isComplete = false
 
-        private var budget: Int
+        private var budget: Budget
 
         public init(limit: Limit = .unbounded) {
             self.limit = limit
-            budget = Int(clamping: limit.size)
+            budget = Budget(UInt(limit.size))
         }
     }
 }
 
 extension W3C.PNG.Decoder {
+
+    public var header: W3C.PNG.Header? { assembly?.header }
 
     public var palette: [W3C.PNG.PaletteEntry]? { assembly?.palette }
 
@@ -52,14 +50,12 @@ extension W3C.PNG.Decoder {
 
     public var metadata: W3C.PNG.Metadata { assembly?.metadata ?? W3C.PNG.Metadata() }
 
-    var picture: [Byte] { scanlines?.picture ?? [] }
-
     public mutating func update<Input>(
         _ input: Input,
         _ receive: (Event) -> Void
     ) throws(W3C.PNG.ParseError) where Input: Swift::Collection, Input.Element == Byte {
         if let failure { throw failure }
-        var rest = Array(input)[...]
+        var rest = ArraySlice(input)
         do throws(W3C.PNG.ParseError) {
             while let event = try framing.next(&rest) {
                 switch event {
@@ -92,23 +88,17 @@ extension W3C.PNG.Decoder {
         body = []
         isData = code == W3C.PNG.Chunk.Kind.idat.code
         guard isData else {
-            let isFrame =
-                (code == W3C.PNG.Chunk.Kind.ihdr.code && length == 13)
-                || (code == W3C.PNG.Chunk.Kind.iend.code && length == 0)
-            guard !isFrame else { return }
-            guard length <= budget else { throw .exceedsLimit }
-            budget -= length
+            let isHeader = code == W3C.PNG.Chunk.Kind.ihdr.code && length == 13
+            guard isHeader || budget.spend(length) else { throw .exceedsLimit }
             return
         }
-        guard var current = assembly else { return }
-        let isFirst = !current.hasData
+        let isFirst = assembly?.hasData == false
         do throws(W3C.PNG.ParseError) {
-            try current.startData()
+            try assembly?.startData()
         } catch {
             deferred = error
             return
         }
-        assembly = current
         if isFirst { receive(.data) }
     }
 
@@ -120,11 +110,11 @@ extension W3C.PNG.Decoder {
             body.append(contentsOf: piece)
             return
         }
-        guard scanlines != nil, deferred == nil else { return }
+        guard assembly != nil, deferred == nil else { return }
         var rest = piece
         while !rest.isEmpty {
             let part = rest.prefix(W3C.PNG.inflationPiece)
-            rest = rest[part.endIndex...]
+            rest = rest.dropFirst(part.count)
             inflated.removeAll(keepingCapacity: true)
             do throws(IETF.RFC.`1950`.Error) {
                 guard try decompressor.update(part, into: &inflated) == part.endIndex else {
@@ -136,7 +126,7 @@ extension W3C.PNG.Decoder {
                 return
             }
             do throws(W3C.PNG.ParseError) {
-                try scanlines?.read(inflated, receive)
+                try assembly?.scanlines.read(inflated, receive)
             } catch {
                 deferred = error
                 return
@@ -153,9 +143,7 @@ extension W3C.PNG.Decoder {
         case .ihdr:
             let header = try W3C.PNG.Header(body[...])
             try judge(header)
-            self.header = header
             assembly = W3C.PNG.Assembly(header: header)
-            scanlines = W3C.PNG.Scanlines(header)
             receive(.header(header))
 
         case .idat, .iend:
@@ -163,7 +151,7 @@ extension W3C.PNG.Decoder {
 
         default:
             try assembly?.read(kind, body[...], budget: &budget)
-            receive(.chunk(W3C.PNG.Chunk(kind: kind, data: body)))
+            receive(.chunk(W3C.PNG.Chunk(checked: kind, data: body)))
         }
     }
 
@@ -172,34 +160,20 @@ extension W3C.PNG.Decoder {
             throw .exceedsLimit
         }
         let most = Int(clamping: limit.size)
-        let scanline = W3C.PNG.Image.scanlineByteCount(
-            width: header.width,
-            colorType: header.colorType,
-            bitDepth: header.bitDepth
-        )
-        guard let scanline else { throw .invalidDataSize }
-        let size = header.height.multipliedReportingOverflow(by: scanline)
-        guard !size.overflow else { throw most == .max ? .invalidDataSize : .exceedsLimit }
-        guard size.partialValue <= most else { throw .exceedsLimit }
+        guard let size = header.layout.byteCount else { throw most == .max ? .invalidDataSize : .exceedsLimit }
+        guard size <= most else { throw .exceedsLimit }
     }
 
     private func complete() throws(W3C.PNG.ParseError) {
-        guard let header, let assembly, assembly.hasData else { throw .missingIDAT }
+        guard let assembly, assembly.hasData else { throw .missingIDAT }
         do throws(IETF.RFC.`1950`.Error) {
             try decompressor.finish()
         } catch {
             throw .decompressionFailed
         }
-        guard scanlines?.isComplete == true else { throw .invalidDataSize }
-        do throws(W3C.PNG.Image.Error) {
-            try W3C.PNG.Image.check(
-                colorType: header.colorType,
-                bitDepth: header.bitDepth,
-                palette: assembly.palette,
-                metadata: assembly.metadata
-            )
-        } catch {
-            throw W3C.PNG.ParseError(error, header: header)
+        guard assembly.scanlines.isComplete else { throw .invalidDataSize }
+        if let kind = assembly.metadata.misfit(assembly.header.layout, palette: assembly.palette) {
+            throw kind == .plte ? .invalidPalette : .invalidChunk(kind)
         }
     }
 }

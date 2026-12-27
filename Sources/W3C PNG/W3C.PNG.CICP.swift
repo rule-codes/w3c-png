@@ -35,9 +35,8 @@ extension W3C.PNG.CICP {
 extension W3C.PNG.CICP {
 
     init?(parsing data: ArraySlice<Byte>) {
-        guard data.count == 4 else { return nil }
         let fields = data.map(\.underlying)
-        guard fields[2] == 0, let range = Range(rawValue: fields[3]) else { return nil }
+        guard fields.count == 4, fields[2] == 0, let range = Range(rawValue: fields[3]) else { return nil }
         self.init(primaries: fields[0], transfer: fields[1], range: range)
     }
 }

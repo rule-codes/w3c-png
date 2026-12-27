@@ -19,12 +19,13 @@ extension W3C.PNG {
 
 extension W3C.PNG.ColorType {
 
-    public var channels: Int {
+    public var channels: Int { Int(channelCount) }
+
+    var channelCount: UInt8 {
         switch self {
-        case .grayscale: 1
-        case .rgb: 3
-        case .indexed: 1
+        case .grayscale, .indexed: 1
         case .grayscaleAlpha: 2
+        case .rgb: 3
         case .rgba: 4
         }
     }
@@ -32,12 +33,16 @@ extension W3C.PNG.ColorType {
 
 extension W3C.PNG.ColorType {
 
-    var bitDepths: [Int] {
+    private var bitDepths: [W3C.PNG.BitDepth] {
         switch self {
-        case .grayscale: [1, 2, 4, 8, 16]
-        case .rgb, .grayscaleAlpha, .rgba: [8, 16]
-        case .indexed: [1, 2, 4, 8]
+        case .grayscale: [.one, .two, .four, .eight, .sixteen]
+        case .rgb, .grayscaleAlpha, .rgba: [.eight, .sixteen]
+        case .indexed: [.one, .two, .four, .eight]
         }
+    }
+
+    func bitDepth(_ count: Int) -> W3C.PNG.BitDepth? {
+        bitDepths.first { $0.count == count }
     }
 }
 

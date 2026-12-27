@@ -16,14 +16,14 @@ extension W3C.PNG {
 
 extension W3C.PNG.Background {
 
-    init?(parsing data: ArraySlice<Byte>, colorType: W3C.PNG.ColorType, bitDepth: Int) {
+    init?(parsing data: ArraySlice<Byte>, colorType: W3C.PNG.ColorType, bitDepth: W3C.PNG.BitDepth) {
         switch colorType {
         case .grayscale, .grayscaleAlpha:
-            guard let samples = W3C.PNG.samples(data, count: 1, bitDepth: bitDepth) else { return nil }
+            guard let samples = W3C.PNG.samples(data, bitDepth: bitDepth), samples.count == 1 else { return nil }
             self = .gray(samples[0])
 
         case .rgb, .rgba:
-            guard let samples = W3C.PNG.samples(data, count: 3, bitDepth: bitDepth) else { return nil }
+            guard let samples = W3C.PNG.samples(data, bitDepth: bitDepth), samples.count == 3 else { return nil }
             self = .rgb(red: samples[0], green: samples[1], blue: samples[2])
 
         case .indexed:
@@ -40,14 +40,14 @@ extension W3C.PNG.Background {
         }
     }
 
-    func fits(colorType: W3C.PNG.ColorType, bitDepth: Int, palette: [W3C.PNG.PaletteEntry]?) -> Bool {
+    func fits(colorType: W3C.PNG.ColorType, bitDepth: W3C.PNG.BitDepth, palette: [W3C.PNG.PaletteEntry]?) -> Bool {
         switch (self, colorType) {
-        case (.gray(let value), .grayscale), (.gray(let value), .grayscaleAlpha): Int(value) < 1 << bitDepth
+        case (.gray(let value), .grayscale), (.gray(let value), .grayscaleAlpha): value <= bitDepth.maximum
 
         case (.rgb(let red, let green, let blue), .rgb), (.rgb(let red, let green, let blue), .rgba):
-            Int(max(red, green, blue)) < 1 << bitDepth
+            max(red, green, blue) <= bitDepth.maximum
 
-        case (.index(let index), .indexed): Int(index) < palette?.count ?? 0
+        case (.index(let index), .indexed): palette.map { Int(index) < $0.count } == true
         default: false
         }
     }

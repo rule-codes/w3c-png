@@ -36,7 +36,7 @@ extension W3C.PNG.Chromaticities {
 extension W3C.PNG.Chromaticities {
 
     init?(parsing data: ArraySlice<Byte>) {
-        guard data.count == 32, let values = [Int32](bytes: data, endianness: .big) else { return nil }
+        guard let values = [Int32](bytes: data, endianness: .big), values.count == 8 else { return nil }
         self.init(
             white: Point(x: values[0], y: values[1]),
             red: Point(x: values[2], y: values[3]),

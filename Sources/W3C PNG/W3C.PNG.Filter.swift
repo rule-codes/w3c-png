@@ -40,7 +40,7 @@ extension W3C.PNG.Filter {
         case .sub: a
         case .up: b
         case .average: UInt8((Int(a) + Int(b)) / 2)
-        case .paeth: UInt8(Self.predictor(Int(a), Int(b), Int(c)))
+        case .paeth: UInt8(truncatingIfNeeded: Self.predictor(Int(a), Int(b), Int(c)))
         }
     }
 

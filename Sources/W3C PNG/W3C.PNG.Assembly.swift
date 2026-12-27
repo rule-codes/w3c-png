@@ -7,6 +7,8 @@ extension W3C.PNG {
 
         let header: Header
 
+        var scanlines: Scanlines
+
         private(set) var palette: [PaletteEntry]?
 
         private(set) var cicp: CICP?
@@ -25,6 +27,7 @@ extension W3C.PNG {
 
         init(header: Header) {
             self.header = header
+            scanlines = Scanlines(header)
         }
     }
 }
@@ -34,22 +37,19 @@ extension W3C.PNG.Assembly {
     mutating func read(
         _ kind: W3C.PNG.Chunk.Kind,
         _ body: ArraySlice<Byte>,
-        budget: inout Int
+        budget: inout W3C.PNG.Budget
     ) throws(W3C.PNG.ParseError) {
         isDataClosed = hasData
         switch kind {
         case .plte:
             try readPalette(body)
 
-        case .iend:
-            return
-
         default:
             guard kind.isAncillary else { throw .unknownCriticalChunk(kind) }
             guard let placement = kind.placement else { return keep(kind, body) }
             try check(kind, placement)
             guard readColor(kind, body) ?? metadata.read(kind, body, header: header, budget: &budget) else {
-                throw budget < 0 ? .exceedsLimit : .invalidChunk(kind)
+                throw budget.isExceeded ? .exceedsLimit : .invalidChunk(kind)
             }
         }
     }
@@ -66,9 +66,13 @@ extension W3C.PNG.Assembly {
         if let early = seen.first(where: { $0.placement == .afterPalette }) { throw .misplacedChunk(early) }
         guard (3...768).contains(body.count), body.count.isMultiple(of: 3) else { throw .invalidPalette }
 
-        palette = stride(from: body.startIndex, to: body.endIndex, by: 3).map {
-            W3C.PNG.PaletteEntry(r: body[$0], g: body[$0 + 1], b: body[$0 + 2])
+        var rest = body
+        var entries: [W3C.PNG.PaletteEntry] = []
+        entries.reserveCapacity(body.count / 3)
+        while let r = rest.popFirst(), let g = rest.popFirst(), let b = rest.popFirst() {
+            entries.append(W3C.PNG.PaletteEntry(r: r, g: g, b: b))
         }
+        palette = entries
         metadata.unrecognized = metadata.unrecognized.map {
             W3C.PNG.Metadata.Unrecognized(chunk: $0.chunk, position: .beforePalette)
         }
@@ -95,7 +99,7 @@ extension W3C.PNG.Assembly {
     private mutating func keep(_ kind: W3C.PNG.Chunk.Kind, _ body: ArraySlice<Byte>) {
         metadata.unrecognized.append(
             W3C.PNG.Metadata.Unrecognized(
-                chunk: W3C.PNG.Chunk(kind: kind, data: Array(body)),
+                chunk: W3C.PNG.Chunk(checked: kind, data: Array(body)),
                 position: hasData ? .afterData : .beforeData
             )
         )

@@ -15,8 +15,8 @@ extension W3C.PNG.Text {
                     length = 0
                     isFirst = false
                 } else {
+                    guard length < 8, Self.isLetter(byte) || (!isFirst && (0x30...0x39).contains(byte)) else { return nil }
                     length += 1
-                    guard length <= 8, Self.isLetter(byte) || (!isFirst && (0x30...0x39).contains(byte)) else { return nil }
                 }
             }
             guard length > 0 else { return nil }

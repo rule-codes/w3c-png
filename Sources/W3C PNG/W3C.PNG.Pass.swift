@@ -14,10 +14,20 @@ extension W3C.PNG {
 extension W3C.PNG.Pass {
 
     public var columnStride: Int {
-        [8, 4, 4, 2, 2, 1, 1][number - 1]
+        switch number {
+        case 1: 8
+        case 2, 3: 4
+        case 4, 5: 2
+        default: 1
+        }
     }
 
     public var rowStride: Int {
-        [8, 8, 4, 4, 2, 2, 1][number - 1]
+        switch number {
+        case 1, 2: 8
+        case 3, 4: 4
+        case 5, 6: 2
+        default: 1
+        }
     }
 }

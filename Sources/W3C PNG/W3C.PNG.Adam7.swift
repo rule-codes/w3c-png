@@ -5,56 +5,67 @@ extension W3C.PNG {
 
     struct Adam7 {
 
-        let xStart: Int
+        let xStart: UInt32
 
-        let yStart: Int
+        let yStart: UInt32
 
-        let xStep: Int
+        private let xShift: UInt32
 
-        let yStep: Int
+        private let yShift: UInt32
     }
 }
 
 extension W3C.PNG.Adam7 {
+
+    static let whole = Self(xStart: 0, yStart: 0, xShift: 0, yShift: 0)
 
     static let passes: [Self] = [
-        Self(xStart: 0, yStart: 0, xStep: 8, yStep: 8),
-        Self(xStart: 4, yStart: 0, xStep: 8, yStep: 8),
-        Self(xStart: 0, yStart: 4, xStep: 4, yStep: 8),
-        Self(xStart: 2, yStart: 0, xStep: 4, yStep: 4),
-        Self(xStart: 0, yStart: 2, xStep: 2, yStep: 4),
-        Self(xStart: 1, yStart: 0, xStep: 2, yStep: 2),
-        Self(xStart: 0, yStart: 1, xStep: 1, yStep: 2),
+        Self(xStart: 0, yStart: 0, xShift: 3, yShift: 3),
+        Self(xStart: 4, yStart: 0, xShift: 3, yShift: 3),
+        Self(xStart: 0, yStart: 4, xShift: 2, yShift: 3),
+        Self(xStart: 2, yStart: 0, xShift: 2, yShift: 2),
+        Self(xStart: 0, yStart: 2, xShift: 1, yShift: 2),
+        Self(xStart: 1, yStart: 0, xShift: 1, yShift: 1),
+        Self(xStart: 0, yStart: 1, xShift: 0, yShift: 1),
     ]
 
-    func extent(width: Int, height: Int) -> (width: Int, height: Int)? {
-        guard width > xStart, height > yStart else { return nil }
-        return ((width - xStart + xStep - 1) / xStep, (height - yStart + yStep - 1) / yStep)
+    var xStep: Int { 1 << xShift }
+
+    func column(_ x: Int) -> Int { x &<< Int(xShift) &+ Int(xStart) }
+
+    func row(_ y: Int) -> Int { y &<< Int(yShift) &+ Int(yStart) }
+
+    func size(of image: W3C.PNG.Size) -> W3C.PNG.Size? {
+        guard image.columns > xStart, image.rows > yStart else { return nil }
+        return W3C.PNG.Size(
+            columns: (image.columns &- xStart &- 1) >> xShift &+ 1,
+            rows: (image.rows &- yStart &- 1) >> yShift &+ 1
+        )
     }
 }
 
 extension W3C.PNG.Adam7 {
 
-    func extract(from image: W3C.PNG.Image) -> (pixels: [Byte], scanline: Int)? {
-        guard let extent = extent(width: image.width, height: image.height) else { return nil }
-        let bitsPerPixel = image.colorType.channels * image.bitDepth
-        let scanline = (extent.width * bitsPerPixel + 7) / 8
+    func extract(from image: W3C.PNG.Image) -> (pixels: [Byte], size: W3C.PNG.Size)? {
+        guard let size = size(of: image.layout.size) else { return nil }
+        let bitsPerPixel = image.layout.bitsPerPixel
+        let scanline = image.layout.scanlineByteCount(size)
         let row = image.scanlineByteCount
-        var pixels = [Byte](repeating: Byte(0), count: extent.height * scanline)
-        for y in 0..<extent.height {
-            for x in 0..<extent.width {
+        var pixels = [Byte](repeating: Byte(0), count: size.height &* scanline)
+        for y in 0..<size.height {
+            for x in 0..<size.width {
                 Self.copy(
                     from: image.rawPixels,
-                    at: (yStart + y * yStep) * row,
-                    index: xStart + x * xStep,
+                    at: self.row(y) &* row,
+                    index: column(x),
                     to: &pixels,
-                    at: y * scanline,
+                    at: y &* scanline,
                     index: x,
                     bitsPerPixel: bitsPerPixel
                 )
             }
         }
-        return (pixels, scanline)
+        return (pixels, size)
     }
 
     static func copy(
@@ -68,20 +79,19 @@ extension W3C.PNG.Adam7 {
     ) {
         if bitsPerPixel >= 8 {
             let bytesPerPixel = bitsPerPixel / 8
-            let sourceStart = sourceRow + sourceIndex * bytesPerPixel
-            let targetStart = targetRow + targetIndex * bytesPerPixel
+            let sourceStart = sourceRow &+ sourceIndex &* bytesPerPixel
+            let targetStart = targetRow &+ targetIndex &* bytesPerPixel
             for offset in 0..<bytesPerPixel {
-                target[targetStart + offset] = source[sourceStart + offset]
+                target[targetStart &+ offset] = source[sourceStart &+ offset]
             }
         } else {
-            let mask = UInt8((1 << bitsPerPixel) - 1)
-            let sourceBit = sourceIndex * bitsPerPixel
-            let sourceShift = 8 - bitsPerPixel - sourceBit % 8
-            let value = (source[sourceRow + sourceBit / 8].underlying >> sourceShift) & mask
-            let targetBit = targetIndex * bitsPerPixel
-            let targetShift = 8 - bitsPerPixel - targetBit % 8
-            let targetByte = targetRow + targetBit / 8
-            target[targetByte] = Byte(target[targetByte].underlying | (value << targetShift))
+            let sourceBit = sourceIndex &* bitsPerPixel
+            let targetBit = targetIndex &* bitsPerPixel
+            let sourceByte = sourceRow &+ sourceBit &>> 3
+            let targetByte = targetRow &+ targetBit &>> 3
+            let mask = UInt8.max >> (8 &- bitsPerPixel)
+            let value = (source[sourceByte].underlying &>> UInt8(truncatingIfNeeded: 8 &- bitsPerPixel &- sourceBit & 7)) & mask
+            target[targetByte] = Byte(target[targetByte].underlying | value &<< UInt8(truncatingIfNeeded: 8 &- bitsPerPixel &- targetBit & 7))
         }
     }
 }

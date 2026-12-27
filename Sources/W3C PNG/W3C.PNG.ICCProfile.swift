@@ -19,12 +19,17 @@ extension W3C.PNG {
 
 extension W3C.PNG.ICCProfile {
 
-    init?(parsing data: ArraySlice<Byte>, budget: inout Int) {
+    init?(parsing data: ArraySlice<Byte>, budget: inout W3C.PNG.Budget) {
         guard
             let (name, rest) = W3C.PNG.Keyword.prefix(of: data), rest.first == Byte(0),
             let bytes = W3C.PNG.inflated(rest.dropFirst(), budget: &budget)
         else { return nil }
         self.init(name: name, bytes: bytes)
+    }
+
+    var fits: Bool {
+        var room = W3C.PNG.Budget(UInt(Int32.max))
+        return room.spend(W3C.PNG.Keyword.limit + 2) && room.spend(compressing: bytes.count)
     }
 
     func data(level: IETF.RFC.`1951`.Level) -> [Byte] {

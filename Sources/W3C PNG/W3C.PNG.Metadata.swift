@@ -40,11 +40,11 @@ extension W3C.PNG.Metadata {
         _ kind: W3C.PNG.Chunk.Kind,
         _ data: ArraySlice<Byte>,
         header: W3C.PNG.Header,
-        budget: inout Int
+        budget: inout W3C.PNG.Budget
     ) -> Bool {
         switch kind {
         case .tRNS:
-            transparency = W3C.PNG.Transparency(parsing: data, colorType: header.colorType, bitDepth: header.bitDepth)
+            transparency = W3C.PNG.Transparency(parsing: data, colorType: header.colorType, bitDepth: header.layout.bitDepth)
             return transparency != nil
 
         case .cHRM:
@@ -60,7 +60,7 @@ extension W3C.PNG.Metadata {
             return significantBits != nil
 
         case .bKGD:
-            background = W3C.PNG.Background(parsing: data, colorType: header.colorType, bitDepth: header.bitDepth)
+            background = W3C.PNG.Background(parsing: data, colorType: header.colorType, bitDepth: header.layout.bitDepth)
             return background != nil
 
         case .hIST:
@@ -84,20 +84,25 @@ extension W3C.PNG.Metadata {
             exif = W3C.PNG.Exif(bytes: Array(data))
             return exif != nil
 
-        case .tEXt, .zTXt, .iTXt:
+        default:
             guard let text = W3C.PNG.Text(parsing: data, kind: kind, budget: &budget) else { return false }
             texts.append(text)
             return true
-
-        default:
-            return false
         }
     }
 }
 
 extension W3C.PNG.Metadata {
 
-    func misfit(colorType: W3C.PNG.ColorType, bitDepth: Int, palette: [W3C.PNG.PaletteEntry]?) -> W3C.PNG.Chunk.Kind? {
+    func misfit(_ layout: W3C.PNG.Layout, palette: [W3C.PNG.PaletteEntry]?) -> W3C.PNG.Chunk.Kind? {
+        if !layout.fits(palette: palette) {
+            return .plte
+        }
+        if let profile, !profile.fits {
+            return .iCCP
+        }
+        let colorType = layout.colorType
+        let bitDepth = layout.bitDepth
         if let transparency, !transparency.fits(colorType: colorType, bitDepth: bitDepth, palette: palette) {
             return .tRNS
         }
@@ -127,8 +132,8 @@ extension W3C.PNG.Metadata {
     func imageChunks(level: IETF.RFC.`1951`.Level) -> [W3C.PNG.Chunk] {
         var chunks = chunk(.tRNS, transparency?.data) + chunk(.bKGD, background?.data) + chunk(.hIST, histogram?.data)
         chunks += chunk(.pHYs, density?.data) + chunk(.eXIf, exif?.bytes) + chunk(.tIME, modified?.data)
-        chunks += suggestedPalettes.map { W3C.PNG.Chunk(kind: .sPLT, data: $0.data) }
-        chunks += texts.map { W3C.PNG.Chunk(kind: $0.kind, data: $0.data(level: level)) }
+        chunks += suggestedPalettes.map { W3C.PNG.Chunk(checked: .sPLT, data: $0.data) }
+        chunks += texts.map { W3C.PNG.Chunk(checked: $0.kind, data: $0.data(level: level)) }
         return chunks + self.chunks(at: .beforeData)
     }
 
@@ -137,6 +142,6 @@ extension W3C.PNG.Metadata {
     }
 
     private func chunk(_ kind: W3C.PNG.Chunk.Kind, _ data: [Byte]?) -> [W3C.PNG.Chunk] {
-        data.map { [W3C.PNG.Chunk(kind: kind, data: $0)] } ?? []
+        data.map { [W3C.PNG.Chunk(checked: kind, data: $0)] } ?? []
     }
 }

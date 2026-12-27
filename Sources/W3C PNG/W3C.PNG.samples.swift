@@ -8,9 +8,7 @@ extension W3C.PNG {
         bytes.reduce(0) { $0 << 8 | UInt32($1.underlying) }
     }
 
-    static func samples(_ data: ArraySlice<Byte>, count: Int, bitDepth: Int) -> [UInt16]? {
-        guard data.count == count * 2 else { return nil }
-        let mask = UInt16.max >> (16 - bitDepth)
-        return [UInt16](bytes: data, endianness: .big)?.map { $0 & mask }
+    static func samples(_ data: ArraySlice<Byte>, bitDepth: BitDepth) -> [UInt16]? {
+        [UInt16](bytes: data, endianness: .big)?.map { $0 & bitDepth.maximum }
     }
 }

@@ -33,15 +33,15 @@ extension W3C.PNG {
 extension W3C.PNG.Time {
 
     init?(parsing data: ArraySlice<Byte>) {
-        guard data.count == 7 else { return nil }
-        let fields = data.suffix(5).map(\.underlying)
+        let fields = data.map(\.underlying)
+        guard fields.count == 7 else { return nil }
         self.init(
-            year: UInt16(W3C.PNG.unsigned(data.prefix(2))),
-            month: fields[0],
-            day: fields[1],
-            hour: fields[2],
-            minute: fields[3],
-            second: fields[4]
+            year: UInt16(fields[0]) << 8 | UInt16(fields[1]),
+            month: fields[2],
+            day: fields[3],
+            hour: fields[4],
+            minute: fields[5],
+            second: fields[6]
         )
     }
 

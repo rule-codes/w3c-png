@@ -26,6 +26,29 @@
             try encoder.update(row, into: &output)
             var finished = encoder
             try finished.update(row, into: &output)
+            Self.record("W3C.PNG.Image.rgba(of:)", expected: 1) {
+                do { Benchmark.consume(try image.rgba(of: UInt8.self)) } catch {}
+            }
+            Self.record("W3C.PNG.Image.grayscaleAlpha(of:)", expected: 1) {
+                do { Benchmark.consume(try image.grayscaleAlpha(of: UInt8.self)) } catch {}
+            }
+            let header = try W3C.PNG.Header(parsing: bytes)
+            Self.record("W3C.PNG.Header.width", expected: 0) { Benchmark.consume(header.width) }
+            Self.record("W3C.PNG.Header.height", expected: 0) { Benchmark.consume(header.height) }
+            Self.record("W3C.PNG.Header.bitDepth", expected: 0) { Benchmark.consume(header.bitDepth) }
+            Self.record("W3C.PNG.Header.colorType", expected: 0) { Benchmark.consume(header.colorType) }
+            let chunk = try #require(chunks.first)
+            Self.record("W3C.PNG.Metadata.Unrecognized.init(chunk:position:)", expected: 0) {
+                Benchmark.consume(W3C.PNG.Metadata.Unrecognized(chunk: chunk, position: .beforeData))
+            }
+            var passes: [W3C.PNG.Pass] = []
+            var interlaced = W3C.PNG.Decoder()
+            try interlaced.update(W3C.PNG.serialize(image, interlacing: .adam7)) { event in
+                if case .pass(let pass) = event { passes.append(pass) }
+            }
+            let pass = try #require(passes.first)
+            Self.record("W3C.PNG.Pass.columnStride", expected: 0) { Benchmark.consume(pass.columnStride) }
+            Self.record("W3C.PNG.Pass.rowStride", expected: 0) { Benchmark.consume(pass.rowStride) }
             Self.record("W3C.PNG.PaletteEntry.init(r:g:b:)", expected: 0) {
                 Benchmark.consume(W3C.PNG.PaletteEntry(r: Byte(bitPattern: 1), g: Byte(bitPattern: 2), b: Byte(bitPattern: 3)))
             }

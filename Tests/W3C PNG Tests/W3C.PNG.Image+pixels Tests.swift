@@ -110,6 +110,8 @@ struct `W3C.PNG.Image+pixels Tests` {
         #expect(throws: W3C.PNG.Conversion.Error.index(3, x: 2, y: 1)) {
             try image.rgba(of: UInt8.self)
         }
+        let next = try Self.image(.indexed, 2, [[2]], palette: palette)
+        #expect(throws: W3C.PNG.Conversion.Error.index(2, x: 0, y: 0)) { try next.rgba(of: UInt8.self) }
         let inside = try Self.image(.indexed, 2, [[1, 0, 1]], palette: palette)
         #expect(try inside.rgba(of: UInt8.self).pixels[0] == .init(red: 1, green: 254, blue: 0))
         #expect(try inside.rgba(of: UInt16.self).pixels[0] == .init(red: 257, green: 65278, blue: 0))
@@ -219,6 +221,24 @@ struct `W3C.PNG.Image+pixels Tests` {
         #expect(try Self.refusal([black, white, red], .indexed, 1) == .colors)
         #expect(try Self.refusal([black], .rgba, 4) == .image(.bitDepth))
         #expect(try Self.refusal([], .rgba, 8) == .image(.dimensions))
+    }
+
+    @Test(arguments: [Cardinal(UInt(Int.max)), 1])
+    func `A raster without rows is refused at any width`(width: Cardinal) throws {
+        let raster = try Raster<W3C.PNG.RGBA<UInt8>>(width: width, height: 0, pixels: [])
+        #expect(throws: W3C.PNG.Conversion.Error.image(.dimensions)) {
+            try W3C.PNG.Image(raster, colorType: .rgba, bitDepth: 8)
+        }
+    }
+
+    @Test
+    func `Metadata that do not fit the picture made of pixels are refused`() throws {
+        let raster = try Raster<W3C.PNG.RGBA<UInt8>>(width: 1, height: 1, pixels: [.init(red: 0, green: 0, blue: 0)])
+        var metadata = W3C.PNG.Metadata()
+        metadata.histogram = .init(frequencies: [1])
+        #expect(throws: W3C.PNG.Conversion.Error.image(.metadata(.hIST))) {
+            try W3C.PNG.Image(raster, colorType: .rgb, bitDepth: 8, metadata: metadata)
+        }
     }
 
     @Test

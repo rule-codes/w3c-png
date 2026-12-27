@@ -25,8 +25,7 @@ extension W3C.PNG.PixelDensity {
 
     init?(parsing data: ArraySlice<Byte>) {
         guard data.count == 9, let last = data.last, let unit = Unit(rawValue: last.underlying) else { return nil }
-        let middle = data.startIndex + 4
-        self.init(x: W3C.PNG.unsigned(data[..<middle]), y: W3C.PNG.unsigned(data[middle..<(middle + 4)]), unit: unit)
+        self.init(x: W3C.PNG.unsigned(data.prefix(4)), y: W3C.PNG.unsigned(data.dropFirst(4).prefix(4)), unit: unit)
     }
 
     var data: [Byte] {

@@ -18,6 +18,8 @@ struct `W3C.PNG.Encoder Tests` {
                 palette: image.palette,
                 interlacing: interlacing
             )
+            #expect(encoder.width == 9 && encoder.height == 10)
+            #expect(encoder.colorType == colorType && encoder.bitDepth == bitDepth)
             var output: [Byte] = []
             for row in try `W3C.PNG.Decoder Tests`.decode([file[...]]).rows {
                 #expect(encoder.rowByteCount == row.bytes.count)
@@ -70,6 +72,14 @@ struct `W3C.PNG.Encoder Tests` {
     func `A header that no picture can have is refused`() {
         #expect(throws: W3C.PNG.Image.Error.dimensions) {
             try W3C.PNG.Encoder(width: 0, height: 1, colorType: .grayscale, bitDepth: 8)
+        }
+        #expect(throws: W3C.PNG.Image.Error.bitDepth) {
+            try W3C.PNG.Encoder(width: 1, height: 1, colorType: .rgb, bitDepth: 4)
+        }
+        #expect(throws: W3C.PNG.Image.Error.metadata(.tRNS)) {
+            var metadata = W3C.PNG.Metadata()
+            metadata.transparency = .gray(2)
+            return try W3C.PNG.Encoder(width: 1, height: 1, colorType: .grayscale, bitDepth: 1, metadata: metadata)
         }
         #expect(throws: W3C.PNG.Image.Error.palette) {
             try W3C.PNG.Encoder(width: 1, height: 1, colorType: .indexed, bitDepth: 8)

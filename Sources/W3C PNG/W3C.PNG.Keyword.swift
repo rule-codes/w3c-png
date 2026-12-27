@@ -16,7 +16,7 @@ extension W3C.PNG {
                 previous = scalar.value
                 count += 1
             }
-            guard (1...79).contains(count), previous != 0x20 else { return nil }
+            guard (1...Self.limit).contains(count), previous != 0x20 else { return nil }
             self.string = string
         }
     }
@@ -24,12 +24,16 @@ extension W3C.PNG {
 
 extension W3C.PNG.Keyword {
 
+    static var limit: Int { 79 }
+
     static func prefix(of data: ArraySlice<Byte>) -> (keyword: Self, rest: ArraySlice<Byte>)? {
-        guard let end = data.prefix(80).firstIndex(of: Byte(0)), let keyword = Self(W3C.PNG.string(latin: data[..<end])) else { return nil }
-        return (keyword, data[(end + 1)...])
+        let name = data.prefix(80).prefix { $0 != Byte(0) }
+        let rest = data.dropFirst(name.count)
+        guard !rest.isEmpty, let keyword = Self(W3C.PNG.string(latin: name)) else { return nil }
+        return (keyword, rest.dropFirst())
     }
 
     var terminated: [Byte] {
-        (W3C.PNG.latin(string) ?? []) + [Byte(0)]
+        W3C.PNG.latin(string) + [Byte(0)]
     }
 }

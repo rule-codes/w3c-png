@@ -10,7 +10,7 @@ extension `W3C.PNG.Chunk Tests` {
     typealias Kind = W3C.PNG.Chunk.Kind
 
     static func chunk(_ kind: Kind, _ data: [UInt8] = []) -> W3C.PNG.Chunk {
-        W3C.PNG.Chunk(kind: kind, data: data.map { Byte($0) })
+        W3C.PNG.Chunk(checked: kind, data: data.map { Byte($0) })
     }
 
     static func header(bitDepth: UInt8 = 8, colorType: W3C.PNG.ColorType = .grayscale) -> W3C.PNG.Chunk {
@@ -19,7 +19,7 @@ extension `W3C.PNG.Chunk Tests` {
 
     static func data(colorType: W3C.PNG.ColorType = .grayscale) -> W3C.PNG.Chunk {
         let scanline = [Byte](repeating: Byte(0), count: colorType.channels + 1)
-        return W3C.PNG.Chunk(kind: .idat, data: IETF.RFC.`1950`.compress(scanline))
+        return W3C.PNG.Chunk(checked: .idat, data: IETF.RFC.`1950`.compress(scanline))
     }
 
     static func file(_ chunks: [W3C.PNG.Chunk]) -> [Byte] {
@@ -110,6 +110,33 @@ extension `W3C.PNG.Chunk Tests` {
             file[33] = Byte(0x80)
             let length = 0x8000_0000 | W3C.PNG.unsigned(file[34..<37])
             #expect(Tests.error(file) == .invalidChunkLength(length))
+        }
+
+        @Test
+        func `The largest length is valid, and its missing bytes are what is refused`() {
+            var file = Tests.file([Tests.header(), Tests.chunk(.tEXt)])
+            file.replaceSubrange(33..<37, with: [0x7F, 0xFF, 0xFF, 0xFF].map { Byte(UInt8($0)) })
+            #expect(Tests.error(file) == .truncatedChunk)
+            #expect(throws: W3C.PNG.ParseError.truncatedChunk) { try W3C.PNG.chunks(file) }
+        }
+
+        @Test
+        func `An IHDR chunk of another length than thirteen is invalid`() {
+            let short = W3C.PNG.Chunk(checked: .ihdr, data: Tests.header().data.dropLast())
+            #expect(Tests.error([short, Tests.data(), Tests.chunk(.iend)]) == .invalidIHDR)
+        }
+
+        @Test
+        func `Picture data that end too early, go on too long or name no filter are refused`() {
+            let error = { (data: [Byte]) in
+                Tests.error([Tests.header(), W3C.PNG.Chunk(checked: .idat, data: data), Tests.chunk(.iend)])
+            }
+            let data = Tests.data().data
+            #expect(error(data) == nil)
+            #expect(error(data.dropLast()) == .decompressionFailed)
+            #expect(error(data + [Byte(0)]) == .decompressionFailed)
+            #expect(error([Byte(1)] + data) == .decompressionFailed)
+            #expect(error(IETF.RFC.`1950`.compress([Byte(5), Byte(0)])) == .invalidFilter(Byte(5)))
         }
 
         @Test
@@ -219,7 +246,7 @@ extension `W3C.PNG.Chunk Tests` {
         @Test
         func `Image data may be split over consecutive chunks, empty ones included`() throws {
             let bytes = Tests.data().data
-            let parts = [[], Array(bytes.prefix(1)), [], Array(bytes.dropFirst())].map { W3C.PNG.Chunk(kind: .idat, data: $0) }
+            let parts = [[], Array(bytes.prefix(1)), [], Array(bytes.dropFirst())].map { W3C.PNG.Chunk(checked: .idat, data: $0) }
             let image = try W3C.PNG.parse(Tests.file([Tests.header()] + parts + [Tests.chunk(.iend)]))
             #expect(image.rawPixels == [Byte(0)])
         }

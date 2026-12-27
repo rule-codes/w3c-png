@@ -24,7 +24,7 @@ extension `W3C.PNG.Metadata Tests` {
         let chunk = [Chunks.chunk(kind, data)]
         let leading = kind.placement == .beforePalette ? chunk + palette : palette + chunk
         let scanline = [Byte](repeating: Byte(0), count: (colorType.channels * Int(bitDepth) + 7) / 8 + 1)
-        let image = W3C.PNG.Chunk(kind: .idat, data: IETF.RFC.`1950`.compress(scanline))
+        let image = W3C.PNG.Chunk(checked: .idat, data: IETF.RFC.`1950`.compress(scanline))
         return Chunks.file([Chunks.header(bitDepth: bitDepth, colorType: colorType)] + leading + [image, Chunks.chunk(.iend)])
     }
 
@@ -186,6 +186,7 @@ extension `W3C.PNG.Metadata Tests` {
             try Tests.expect(.pHYs, [0, 0, 0x0B, 0x13, 0, 0, 0x0B, 0x12, 1], reads: \.density, as: density)
             let ratio = try #require(W3C.PNG.PixelDensity(x: 2, y: 1, unit: .unknown))
             try Tests.expect(.pHYs, [0, 0, 0, 2, 0, 0, 0, 1, 0], reads: \.density, as: ratio)
+            #expect(W3C.PNG.PixelDensity(x: UInt32(Int32.max), y: 1, unit: .metre)?.x == UInt32(Int32.max))
             Tests.refuses(.pHYs, [[], [0, 0, 0, 1, 0, 0, 0, 1], [0, 0, 0, 1, 0, 0, 0, 1, 2], [0x80, 0, 0, 0, 0, 0, 0, 1, 0]])
         }
 
@@ -225,12 +226,20 @@ extension `W3C.PNG.Metadata Tests` {
         }
 
         @Test
+        func `Each Latin-1 character is one byte of a tEXt chunk`() throws {
+            let characters = Array(UInt8(1)...255)
+            let string = String(String.UnicodeScalarView(characters.map { Unicode.Scalar($0) }))
+            let text = try #require(W3C.PNG.Text(keyword: Tests.keyword("a"), string: string, form: .latin))
+            try Tests.expect(.tEXt, [0x61, 0] + characters, reads: \.texts, as: [text])
+        }
+
+        @Test
         func `zTXt holds compressed Latin-1 text`() throws {
             let text = try #require(W3C.PNG.Text(keyword: Tests.keyword("a"), string: "\u{ff}b", form: .latin, compression: .zlib))
             try Tests.expect(.zTXt, [0x61, 0, 0] + Tests.stored([0xFF, 0x62]), reads: \.texts, as: [text])
             Tests.refuses(
                 .zTXt,
-                [[], [0x61], [0x61, 0], [0x61, 0, 1] + Tests.stored([0x62]), [0x61, 0, 0, 1, 2, 3], [0x61, 0, 0] + Tests.stored([0])]
+                [[], [0x61], [0x61, 0], [0x61, 0, 1] + Tests.stored([0x62]), [0x61, 0, 0, 1, 2, 3], [0x61, 0, 0] + Tests.stored([0]), [0x61, 0, 0] + Tests.stored([0x62]) + [0]]
             )
         }
 
@@ -252,7 +261,7 @@ extension `W3C.PNG.Metadata Tests` {
             )
         }
 
-        @Test(arguments: ["", "en", "en-GB", "es-419", "zh-Hans", "zh-Hans-CN", "tlh-Cyrl-AQ", "ar-AE-u-nu-latn", "x-private"])
+        @Test(arguments: ["", "en", "en-GB", "es-419", "zh-Hans", "zh-Hans-CN", "tlh-Cyrl-AQ", "ar-AE-u-nu-latn", "x-private", "x-abcdefgh"])
         func `The language tags the standard names are read and written`(tag: String) throws {
             let data = [0x61, 0, 0, 0] + Array(tag.utf8) + [0, 0, 0x62]
             let image = try W3C.PNG.parse(Tests.file(.iTXt, data, colorType: .grayscale))
@@ -349,6 +358,8 @@ extension `W3C.PNG.Metadata Tests` {
         func `Metadata that does not fit the image is refused`() throws {
             var metadata = W3C.PNG.Metadata()
             metadata.transparency = .gray(256)
+            #expect(throws: W3C.PNG.Image.Error.metadata(.tRNS)) { try Self.image(metadata) }
+            metadata.transparency = .rgb(red: 0, green: 0, blue: 0)
             #expect(throws: W3C.PNG.Image.Error.metadata(.tRNS)) { try Self.image(metadata) }
             metadata = .init()
             metadata.background = .index(0)

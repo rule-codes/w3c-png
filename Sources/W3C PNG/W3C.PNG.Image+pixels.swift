@@ -21,7 +21,7 @@ extension W3C.PNG.Image {
         let maximum = sampleMaximum
         return try pixels { x, y throws(W3C.PNG.Conversion.Error) in
             let color = try color(x: x, y: y)
-            guard color.isGray else { throw .color(x: x, y: y) }
+            guard color.isGray else { throw .color(x: Ordinal(UInt(bitPattern: x)), y: Ordinal(UInt(bitPattern: y))) }
             return W3C.PNG.GrayscaleAlpha(
                 gray: Self.widen(color.red, from: maximum),
                 alpha: Self.widen(color.alpha, from: maximum)
@@ -32,12 +32,12 @@ extension W3C.PNG.Image {
 
 extension W3C.PNG.Image {
 
-    static func sampleMaximum(colorType: W3C.PNG.ColorType, bitDepth: Int) -> UInt16 {
-        colorType == .indexed ? 255 : UInt16.max >> (16 - bitDepth)
+    static func sampleMaximum(colorType: W3C.PNG.ColorType, bitDepth: W3C.PNG.BitDepth) -> UInt16 {
+        colorType == .indexed ? 255 : bitDepth.maximum
     }
 
     private var sampleMaximum: UInt16 {
-        Self.sampleMaximum(colorType: colorType, bitDepth: bitDepth)
+        Self.sampleMaximum(colorType: colorType, bitDepth: layout.bitDepth)
     }
 
     private static func widen<Sample: W3C.PNG.Sample>(_ value: UInt16, from maximum: UInt16) -> Sample {
@@ -45,34 +45,42 @@ extension W3C.PNG.Image {
     }
 
     private func pixels<Pixel>(
-        _ pixel: (Ordinal, Ordinal) throws(W3C.PNG.Conversion.Error) -> Pixel
+        _ pixel: (_ x: Int, _ y: Int) throws(W3C.PNG.Conversion.Error) -> Pixel
     ) throws(W3C.PNG.Conversion.Error) -> Raster<Pixel> {
-        guard let raster = try Raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height)), pixel) else { throw .image(.dimensions) }
-        return raster
+        var pixels: [Pixel] = []
+        pixels.reserveCapacity(width &* height)
+        for y in 0..<height {
+            for x in 0..<width {
+                pixels.append(try pixel(x, y))
+            }
+        }
+        do throws(Raster<Pixel>.Error) {
+            return try Raster(width: Cardinal(layout.size.columns), height: Cardinal(layout.size.rows), pixels: pixels)
+        } catch {
+            throw .image(.pixels)
+        }
     }
 
-    private func color(x: Ordinal, y: Ordinal) throws(W3C.PNG.Conversion.Error) -> W3C.PNG.RGBA<UInt16> {
-        let column = Int(bitPattern: x)
-        let row = Int(bitPattern: y)
-        let first = column * colorType.channels
+    private func color(x: Int, y: Int) throws(W3C.PNG.Conversion.Error) -> W3C.PNG.RGBA<UInt16> {
+        let first = x &* colorType.channels
         let opaque = sampleMaximum
         switch colorType {
         case .grayscale:
-            let gray = sample(row: row, at: first)
+            let gray = sample(row: y, at: first)
             let alpha = metadata.transparency == .gray(gray) ? 0 : opaque
             return .init(red: gray, green: gray, blue: gray, alpha: alpha)
 
         case .rgb:
-            let red = sample(row: row, at: first)
-            let green = sample(row: row, at: first + 1)
-            let blue = sample(row: row, at: first + 2)
+            let red = sample(row: y, at: first)
+            let green = sample(row: y, at: first &+ 1)
+            let blue = sample(row: y, at: first &+ 2)
             let isTransparent = metadata.transparency == .rgb(red: red, green: green, blue: blue)
             return .init(red: red, green: green, blue: blue, alpha: isTransparent ? 0 : opaque)
 
         case .indexed:
-            let index = Int(sample(row: row, at: first))
+            let index = Int(sample(row: y, at: first))
             guard let palette, index < palette.count else {
-                throw .index(UInt8(truncatingIfNeeded: index), x: x, y: y)
+                throw .index(UInt8(truncatingIfNeeded: index), x: Ordinal(UInt(bitPattern: x)), y: Ordinal(UInt(bitPattern: y)))
             }
             let entry = palette[index]
             var alpha = opaque
@@ -87,15 +95,15 @@ extension W3C.PNG.Image {
             )
 
         case .grayscaleAlpha:
-            let gray = sample(row: row, at: first)
-            return .init(red: gray, green: gray, blue: gray, alpha: sample(row: row, at: first + 1))
+            let gray = sample(row: y, at: first)
+            return .init(red: gray, green: gray, blue: gray, alpha: sample(row: y, at: first &+ 1))
 
         case .rgba:
             return .init(
-                red: sample(row: row, at: first),
-                green: sample(row: row, at: first + 1),
-                blue: sample(row: row, at: first + 2),
-                alpha: sample(row: row, at: first + 3)
+                red: sample(row: y, at: first),
+                green: sample(row: y, at: first &+ 1),
+                blue: sample(row: y, at: first &+ 2),
+                alpha: sample(row: y, at: first &+ 3)
             )
         }
     }

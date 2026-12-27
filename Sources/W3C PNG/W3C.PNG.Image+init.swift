@@ -15,11 +15,14 @@ extension W3C.PNG.Image {
         gamma: W3C.PNG.Gamma? = nil,
         metadata: W3C.PNG.Metadata = W3C.PNG.Metadata()
     ) throws(W3C.PNG.Conversion.Error) {
-        guard let depth = Int(exactly: bitDepth), colorType.bitDepths.contains(depth) else {
-            throw .image(.bitDepth)
+        let layout: W3C.PNG.Layout
+        do throws(W3C.PNG.Image.Error) {
+            layout = try W3C.PNG.Layout(width: pixels.width, height: pixels.height, colorType: colorType, bitDepth: bitDepth)
+        } catch {
+            throw .image(error)
         }
-        let width = Int(bitPattern: pixels.width)
-        let maximum = Self.sampleMaximum(colorType: colorType, bitDepth: depth)
+        let width = layout.size.width
+        let maximum = Self.sampleMaximum(colorType: colorType, bitDepth: layout.bitDepth)
         let colors = try Self.narrow(pixels.pixels, width: width, to: maximum)
 
         let samples: [UInt16]
@@ -38,7 +41,7 @@ extension W3C.PNG.Image {
             samples = colors.flatMap { [$0.red, $0.green, $0.blue] }
 
         case .indexed:
-            let table = try Self.table(colors, capacity: 1 << depth)
+            let table = try Self.table(colors, capacity: Int(layout.bitDepth.maximum) + 1)
             palette = table.entries.map {
                 W3C.PNG.PaletteEntry(
                     r: Byte(UInt8(truncatingIfNeeded: $0.red)),
@@ -63,11 +66,8 @@ extension W3C.PNG.Image {
 
         do throws(W3C.PNG.Image.Error) {
             try self.init(
-                width: pixels.width,
-                height: pixels.height,
-                colorType: colorType,
-                bitDepth: bitDepth,
-                rawPixels: Self.pack(samples, perRow: width * colorType.channels, bitDepth: depth),
+                layout,
+                rawPixels: Self.pack(samples, layout),
                 palette: palette,
                 cicp: cicp,
                 sRGB: sRGB,
@@ -103,7 +103,7 @@ extension W3C.PNG.Image {
 extension W3C.PNG.Image {
 
     private static func position(_ offset: Int, width: Int) -> (x: Ordinal, y: Ordinal) {
-        (Ordinal(UInt(offset % width)), Ordinal(UInt(offset / width)))
+        (Ordinal(UInt(bitPattern: offset % width)), Ordinal(UInt(bitPattern: offset / width)))
     }
 
     private static func narrow<Sample: W3C.PNG.Sample>(
@@ -174,21 +174,30 @@ extension W3C.PNG.Image {
         return (entries, colors.compactMap { positions[$0] })
     }
 
-    private static func pack(_ samples: [UInt16], perRow: Int, bitDepth: Int) -> [Byte] {
-        guard perRow > 0 else { return [] }
-        if bitDepth == 16 {
+    private static func pack(_ samples: [UInt16], _ layout: W3C.PNG.Layout) -> [Byte] {
+        let bitDepth = layout.bitDepth
+        if bitDepth == .sixteen {
             return samples.flatMap { [Byte(UInt8(truncatingIfNeeded: $0 >> 8)), Byte(UInt8(truncatingIfNeeded: $0))] }
         }
-        if bitDepth == 8 {
+        if bitDepth == .eight {
             return samples.map { Byte(UInt8(truncatingIfNeeded: $0)) }
         }
-        let scanline = (perRow * bitDepth + 7) / 8
-        var result = [UInt8](repeating: 0, count: samples.count / perRow * scanline)
-        for (offset, sample) in samples.enumerated() {
-            let bit = offset % perRow * bitDepth
-            let shift = 8 - bitDepth - bit % 8
-            result[offset / perRow * scanline + bit / 8] |= UInt8(truncatingIfNeeded: sample) << shift
+        var result: [Byte] = []
+        result.reserveCapacity(layout.size.height &* layout.scanlineByteCount)
+        let perRow = layout.samplesPerRow
+        var column = 0
+        var free = 8
+        var byte: UInt8 = 0
+        for sample in samples {
+            column &+= 1
+            free &-= bitDepth.count
+            byte |= UInt8(truncatingIfNeeded: sample) << free
+            guard free == 0 || column == perRow else { continue }
+            result.append(Byte(byte))
+            byte = 0
+            free = 8
+            if column == perRow { column = 0 }
         }
-        return result.map { Byte($0) }
+        return result
     }
 }

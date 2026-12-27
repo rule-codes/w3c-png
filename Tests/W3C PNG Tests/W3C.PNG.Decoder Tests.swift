@@ -203,7 +203,7 @@ struct `W3C.PNG.Decoder Tests` {
             W3C.PNG.Chunk(kind: .ihdr, data: header),
             W3C.PNG.Chunk(kind: .idat, data: IETF.RFC.`1950`.compress([0, 1, 2, 3, 4].map { Byte(UInt8($0)) })),
             W3C.PNG.Chunk(kind: .iend, data: []),
-        ]
+        ].compactMap(\.self)
         var file: [Byte] = []
         W3C.PNG.serialize(chunks: chunks, into: &file)
         return file
@@ -226,6 +226,65 @@ struct `W3C.PNG.Decoder Tests` {
     func `Without a limit a huge claim with little data costs only the data`(interlace: UInt8) {
         let file = Self.claiming(width: 0x00FF_FFFF, height: 0x00FF_FFFF, interlace: interlace)
         #expect(throws: W3C.PNG.ParseError.invalidDataSize) { try W3C.PNG.parse(file) }
+    }
+
+    @Test
+    func `A picture and a chunk of exactly the limit are read, and one byte less is refused`() throws {
+        var metadata = W3C.PNG.Metadata()
+        metadata.exif = W3C.PNG.Exif(bytes: [0x4D, 0x4D, 0, 0x2A, 0, 0, 0, 0].map { Byte(UInt8($0)) })
+        let image = try W3C.PNG.Image(
+            width: 2,
+            height: 4,
+            colorType: .grayscale,
+            bitDepth: 8,
+            rawPixels: [Byte](repeating: Byte(7), count: 8),
+            metadata: metadata
+        )
+        let file = W3C.PNG.serialize(image)
+        #expect(try W3C.PNG.parse(file, limit: .init(width: 2, height: 4, size: 8)) == image)
+        #expect(throws: W3C.PNG.ParseError.exceedsLimit) { try W3C.PNG.parse(file, limit: .init(size: 7)) }
+        #expect(throws: W3C.PNG.ParseError.exceedsLimit) { try W3C.PNG.parse(file, limit: .init(width: 1)) }
+        #expect(throws: W3C.PNG.ParseError.exceedsLimit) { try W3C.PNG.parse(file, limit: .init(height: 3)) }
+        let wide = try W3C.PNG.Image(width: 1, height: 1, colorType: .grayscale, bitDepth: 8, rawPixels: [Byte(7)], metadata: metadata)
+        #expect(throws: W3C.PNG.ParseError.exceedsLimit) { try W3C.PNG.parse(W3C.PNG.serialize(wide), limit: .init(size: 7)) }
+    }
+
+    @Test
+    func `A decoder states the palette and the color information it has read`() throws {
+        let palette = [W3C.PNG.PaletteEntry(r: Byte(1), g: Byte(2), b: Byte(3))]
+        let image = try W3C.PNG.Image(
+            width: 1,
+            height: 1,
+            colorType: .indexed,
+            bitDepth: 8,
+            rawPixels: [Byte(0)],
+            palette: palette,
+            cicp: .displayP3,
+            sRGB: .saturation,
+            gamma: .linear
+        )
+        var decoder = W3C.PNG.Decoder()
+        try decoder.update(W3C.PNG.serialize(image)) { _ in }
+        #expect(decoder.palette == palette)
+        #expect(decoder.cicp == .displayP3)
+        #expect(decoder.sRGB == .saturation)
+        #expect(decoder.gamma == .linear)
+    }
+
+    @Test
+    func `A header does not count against the limit of the picture`() throws {
+        let image = try W3C.PNG.Image(width: 1, height: 1, colorType: .grayscale, bitDepth: 8, rawPixels: [Byte(7)])
+        #expect(try W3C.PNG.parse(W3C.PNG.serialize(image), limit: .init(size: 1)) == image)
+    }
+
+    @Test
+    func `A decoder knows nothing before the header, and gives its error again after a failure`() {
+        var decoder = W3C.PNG.Decoder()
+        #expect(decoder.header == nil)
+        #expect(decoder.palette == nil && decoder.cicp == nil && decoder.sRGB == nil && decoder.gamma == nil)
+        #expect(decoder.metadata == W3C.PNG.Metadata())
+        #expect(throws: W3C.PNG.ParseError.invalidSignature) { try decoder.update([Byte(0)]) { _ in } }
+        #expect(throws: W3C.PNG.ParseError.invalidSignature) { try decoder.update([Byte(0x89)]) { _ in } }
     }
 
     @Test

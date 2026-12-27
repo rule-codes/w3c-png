@@ -15,7 +15,7 @@ extension W3C.PNG {
         public let compression: Compression
 
         public init?(keyword: Keyword, string: String, form: Form, compression: Compression = .none) {
-            guard form.holds(string) else { return nil }
+            guard form.holds(string), Self.fits(string, form: form, compression: compression, in: Budget(UInt(Int32.max))) else { return nil }
             self.keyword = keyword
             self.string = string
             self.form = form
@@ -26,12 +26,24 @@ extension W3C.PNG {
 
 extension W3C.PNG.Text {
 
-    init?(parsing data: ArraySlice<Byte>, kind: W3C.PNG.Chunk.Kind, budget: inout Int) {
+    static func fits(_ string: String, form: Form, compression: Compression, in room: consuming W3C.PNG.Budget) -> Bool {
+        let (names, count) =
+            switch form {
+            case .latin: (0, string.utf8.count { $0 & 0xC0 != 0x80 })
+
+            case .international(let language, let keyword):
+                ((language?.string.utf8.count ?? 0) &+ keyword.utf8.count, string.utf8.count)
+            }
+        return room.spend(W3C.PNG.Keyword.limit + 5) && room.spend(names)
+            && (compression == .zlib ? room.spend(compressing: count) : room.spend(count))
+    }
+}
+
+extension W3C.PNG.Text {
+
+    init?(parsing data: ArraySlice<Byte>, kind: W3C.PNG.Chunk.Kind, budget: inout W3C.PNG.Budget) {
         guard let (keyword, rest) = W3C.PNG.Keyword.prefix(of: data) else { return nil }
         switch kind {
-        case .tEXt:
-            self.init(keyword: keyword, string: W3C.PNG.string(latin: rest), form: .latin)
-
         case .zTXt:
             guard rest.first == Byte(0), let text = W3C.PNG.inflated(rest.dropFirst(), budget: &budget) else { return nil }
             self.init(keyword: keyword, string: W3C.PNG.string(latin: text), form: .latin, compression: .zlib)
@@ -40,11 +52,11 @@ extension W3C.PNG.Text {
             self.init(international: rest, keyword: keyword, budget: &budget)
 
         default:
-            return nil
+            self.init(keyword: keyword, string: W3C.PNG.string(latin: rest), form: .latin)
         }
     }
 
-    private init?(international data: ArraySlice<Byte>, keyword: W3C.PNG.Keyword, budget: inout Int) {
+    private init?(international data: ArraySlice<Byte>, keyword: W3C.PNG.Keyword, budget: inout W3C.PNG.Budget) {
         guard
             let flag = data.first, let compression = Compression(rawValue: flag.underlying),
             let method = data.dropFirst().first, compression == .none || method == Byte(0)
@@ -83,7 +95,7 @@ extension W3C.PNG.Text {
         switch form {
         case .latin:
             if compression == .zlib { data.append(Byte(0)) }
-            text = W3C.PNG.latin(string) ?? []
+            text = W3C.PNG.latin(string)
 
         case .international(let language, let translation):
             data.append(compression.byte)

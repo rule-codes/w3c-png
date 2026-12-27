@@ -39,9 +39,9 @@ extension W3C.PNG.SignificantBits {
 
     var data: [Byte] { bits.map { Byte($0) } }
 
-    func fits(colorType: W3C.PNG.ColorType, bitDepth: Int) -> Bool {
+    func fits(colorType: W3C.PNG.ColorType, bitDepth: W3C.PNG.BitDepth) -> Bool {
         let channels = colorType == .indexed ? 3 : colorType.channels
-        let depth = colorType == .indexed ? 8 : bitDepth
-        return bits.count == channels && bits.allSatisfy { (1...depth).contains(Int($0)) }
+        let depth = colorType == .indexed ? W3C.PNG.BitDepth.eight : bitDepth
+        return bits.count == channels && !bits.contains(0) && bits.allSatisfy { $0 <= depth.rawValue }
     }
 }

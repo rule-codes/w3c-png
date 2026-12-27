@@ -6,13 +6,7 @@ extension W3C.PNG {
 
     public struct Image: Sendable, Hashable {
 
-        public let width: Int
-
-        public let height: Int
-
-        public let colorType: ColorType
-
-        public let bitDepth: Int
+        let layout: Layout
 
         public let rawPixels: [Byte]
 
@@ -38,27 +32,49 @@ extension W3C.PNG {
             gamma: Gamma? = nil,
             metadata: Metadata = Metadata()
         ) throws(Error) {
-            guard
-                let width = Int(exactly: width), let height = Int(exactly: height),
-                (1...Int(Int32.max)).contains(width), (1...Int(Int32.max)).contains(height)
-            else {
-                throw .dimensions
-            }
-            guard let bitDepth = Int(exactly: bitDepth), colorType.bitDepths.contains(bitDepth) else {
-                throw .bitDepth
-            }
-            guard let scanline = Self.scanlineByteCount(width: width, colorType: colorType, bitDepth: bitDepth) else {
-                throw .pixels
-            }
-            let required = height.multipliedReportingOverflow(by: scanline)
-            guard !required.overflow, rawPixels.count == required.partialValue else {
-                throw .pixels
-            }
-            try Self.check(colorType: colorType, bitDepth: bitDepth, palette: palette, metadata: metadata)
-            self.width = width
-            self.height = height
-            self.colorType = colorType
-            self.bitDepth = bitDepth
+            try self.init(
+                Layout(width: width, height: height, colorType: colorType, bitDepth: bitDepth),
+                rawPixels: rawPixels,
+                palette: palette,
+                cicp: cicp,
+                sRGB: sRGB,
+                gamma: gamma,
+                metadata: metadata
+            )
+        }
+
+        init(
+            _ layout: Layout,
+            rawPixels: [Byte],
+            palette: [PaletteEntry]?,
+            cicp: CICP?,
+            sRGB: Intent?,
+            gamma: Gamma?,
+            metadata: Metadata
+        ) throws(Error) {
+            guard rawPixels.count == layout.byteCount else { throw .pixels }
+            if let kind = metadata.misfit(layout, palette: palette) { throw kind == .plte ? .palette : .metadata(kind) }
+            self.init(
+                checked: layout,
+                rawPixels: rawPixels,
+                palette: palette,
+                cicp: cicp,
+                sRGB: sRGB,
+                gamma: gamma,
+                metadata: metadata
+            )
+        }
+
+        init(
+            checked layout: Layout,
+            rawPixels: [Byte],
+            palette: [PaletteEntry]?,
+            cicp: CICP?,
+            sRGB: Intent?,
+            gamma: Gamma?,
+            metadata: Metadata
+        ) {
+            self.layout = layout
             self.rawPixels = rawPixels
             self.palette = palette
             self.cicp = cicp
@@ -71,37 +87,13 @@ extension W3C.PNG {
 
 extension W3C.PNG.Image {
 
-    static func scanlineByteCount(width: Int, colorType: W3C.PNG.ColorType, bitDepth: Int) -> Int? {
-        let bits = width.multipliedReportingOverflow(by: colorType.channels * bitDepth)
-        guard !bits.overflow, bits.partialValue <= Int.max - 7 else { return nil }
-        return (bits.partialValue + 7) / 8
-    }
+    public var width: Int { layout.size.width }
 
-    public var scanlineByteCount: Int {
-        rawPixels.count / height
-    }
-}
+    public var height: Int { layout.size.height }
 
-extension W3C.PNG.Image {
+    public var colorType: W3C.PNG.ColorType { layout.colorType }
 
-    static func check(
-        colorType: W3C.PNG.ColorType,
-        bitDepth: Int,
-        palette: [W3C.PNG.PaletteEntry]?,
-        metadata: W3C.PNG.Metadata
-    ) throws(Error) {
-        switch colorType {
-        case .grayscale, .grayscaleAlpha:
-            guard palette == nil else { throw .palette }
+    public var bitDepth: Int { layout.bitDepth.count }
 
-        case .rgb, .rgba:
-            guard palette.map({ (1...256).contains($0.count) }) ?? true else { throw .palette }
-
-        case .indexed:
-            guard let palette, (1...(1 << bitDepth)).contains(palette.count) else { throw .palette }
-        }
-        if let kind = metadata.misfit(colorType: colorType, bitDepth: bitDepth, palette: palette) {
-            throw .metadata(kind)
-        }
-    }
+    public var scanlineByteCount: Int { layout.scanlineByteCount }
 }

@@ -11,12 +11,16 @@ extension W3C.PNG {
         return result
     }
 
-    static func latin(_ string: String) -> [Byte]? {
+    static func latin(_ string: String) -> [Byte] {
         var bytes: [Byte] = []
         bytes.reserveCapacity(string.utf8.count)
-        for scalar in string.unicodeScalars {
-            guard scalar.value <= 0xFF else { return nil }
-            bytes.append(Byte(UInt8(truncatingIfNeeded: scalar.value)))
+        var lead: UInt8 = 0
+        for byte in string.utf8 {
+            if byte >= 0xC2 {
+                lead = byte << 6
+            } else {
+                bytes.append(Byte(byte < 0x80 ? byte : lead | byte & 0x3F))
+            }
         }
         return bytes
     }

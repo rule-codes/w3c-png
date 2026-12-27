@@ -18,10 +18,11 @@ extension W3C.PNG.SuggestedPalette.Depth {
     }
 
     var byteCount: Int {
-        switch self {
-        case .eight: 1
-        case .sixteen: 2
-        }
+        Int(rawValue / 8)
+    }
+
+    var entryByteCount: Int {
+        byteCount * 4 + 2
     }
 
     var maximum: UInt16 {

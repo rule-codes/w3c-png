@@ -9,13 +9,7 @@ extension W3C.PNG {
 
     public struct Encoder: Sendable {
 
-        public let width: Int
-
-        public let height: Int
-
-        public let colorType: ColorType
-
-        public let bitDepth: Int
+        private let layout: Layout
 
         public let interlacing: Interlacing
 
@@ -31,15 +25,13 @@ extension W3C.PNG {
 
         private let level: IETF.RFC.`1951`.Level
 
-        private let candidates: [Filter]
+        private let fixed: Filter?
 
-        private let chunkLength: Int
+        private let chunkLength: UInt32
 
-        private let passes: [(width: Int, height: Int)]
+        private var passes: ArraySlice<Size>
 
         private var compressor: IETF.RFC.`1950`.Compressor
-
-        private var pass = 0
 
         private var row = 0
 
@@ -69,23 +61,10 @@ extension W3C.PNG {
             level: IETF.RFC.`1951`.Level = .balanced,
             interlacing: Interlacing = .none
         ) throws(Image.Error) {
-            guard
-                let width = Int(exactly: width), let height = Int(exactly: height),
-                (1...Int(Int32.max)).contains(width), (1...Int(Int32.max)).contains(height)
-            else {
-                throw .dimensions
-            }
-            guard let bitDepth = Int(exactly: bitDepth), colorType.bitDepths.contains(bitDepth) else {
-                throw .bitDepth
-            }
-            guard Image.scanlineByteCount(width: width, colorType: colorType, bitDepth: bitDepth) != nil else {
-                throw .pixels
-            }
-            try Image.check(colorType: colorType, bitDepth: bitDepth, palette: palette, metadata: metadata)
+            let layout = try Layout(width: width, height: height, colorType: colorType, bitDepth: bitDepth)
+            if let kind = metadata.misfit(layout, palette: palette) { throw kind == .plte ? .palette : .metadata(kind) }
             self.init(
-                checked: (width, height),
-                colorType: colorType,
-                bitDepth: bitDepth,
+                layout,
                 palette: palette,
                 cicp: cicp,
                 sRGB: sRGB,
@@ -99,9 +78,7 @@ extension W3C.PNG {
         }
 
         init(
-            checked size: (width: Int, height: Int),
-            colorType: ColorType,
-            bitDepth: Int,
+            _ layout: Layout,
             palette: [PaletteEntry]?,
             cicp: CICP?,
             sRGB: Intent?,
@@ -110,12 +87,9 @@ extension W3C.PNG {
             filter: Filter.Selection,
             level: IETF.RFC.`1951`.Level,
             interlacing: Interlacing,
-            chunkLength: Int
+            chunkLength: UInt32
         ) {
-            width = size.width
-            height = size.height
-            self.colorType = colorType
-            self.bitDepth = bitDepth
+            self.layout = layout
             self.interlacing = interlacing
             self.palette = palette
             self.cicp = cicp
@@ -124,17 +98,17 @@ extension W3C.PNG {
             self.metadata = metadata
             self.level = level
             self.chunkLength = chunkLength
-            candidates =
+            fixed =
                 switch filter {
-                case .fixed(let filter): [filter]
-                case .adaptive: colorType == .indexed || bitDepth < 8 ? [.none] : Filter.allCases
+                case .fixed(let filter): filter
+                case .adaptive: layout.colorType == .indexed || layout.bitDepth.count < 8 ? Filter.none : nil
                 }
             switch interlacing {
             case .none:
-                passes = [size]
+                passes = [layout.size]
 
             case .adam7:
-                passes = Adam7.passes.compactMap { $0.extent(width: size.width, height: size.height) }
+                passes = ArraySlice(Adam7.passes.compactMap { $0.size(of: layout.size) })
             }
             compressor = IETF.RFC.`1950`.Compressor(level: level)
         }
@@ -143,9 +117,16 @@ extension W3C.PNG {
 
 extension W3C.PNG.Encoder {
 
+    public var width: Int { layout.size.width }
+
+    public var height: Int { layout.size.height }
+
+    public var colorType: W3C.PNG.ColorType { layout.colorType }
+
+    public var bitDepth: Int { layout.bitDepth.count }
+
     public var rowByteCount: Int? {
-        guard pass < passes.count else { return nil }
-        return (passes[pass].width * colorType.channels * bitDepth + 7) / 8
+        passes.first.flatMap { Int(exactly: layout.rowLength($0)) }
     }
 
     public mutating func update<Row, Output>(
@@ -158,29 +139,40 @@ extension W3C.PNG.Encoder {
         Output: RangeReplaceableCollection,
         Output.Element == Byte
     {
-        guard row.count == rowByteCount else { throw .pixels }
-        write(Array(row)[...], into: &output)
+        let row = ArraySlice(row)
+        guard let size = passes.first, row.count == layout.rowLength(size) else { throw .pixels }
+        write(row, of: size, into: &output)
     }
 
     public consuming func finish<Output>(into output: inout Output) throws(W3C.PNG.Image.Error)
     where Output: RangeReplaceableCollection, Output.Element == Byte {
-        guard rowByteCount == nil else { throw .pixels }
+        guard passes.isEmpty else { throw .pixels }
         close(into: &output)
     }
 
-    mutating func write<Output>(_ current: ArraySlice<Byte>, into output: inout Output)
+    mutating func write<Output>(rows: ArraySlice<Byte>, of size: W3C.PNG.Size, into output: inout Output)
+    where Output: RangeReplaceableCollection, Output.Element == Byte {
+        let scanline = layout.scanlineByteCount(size)
+        var rest = rows
+        while !rest.isEmpty {
+            write(rest.prefix(scanline), of: size, into: &output)
+            rest = rest.dropFirst(scanline)
+        }
+    }
+
+    private mutating func write<Output>(_ current: ArraySlice<Byte>, of size: W3C.PNG.Size, into output: inout Output)
     where Output: RangeReplaceableCollection, Output.Element == Byte {
         start(into: &output)
-        filter(current)
+        filter(current, rows: size.height)
         if filtered.count >= Self.batch {
-            compressor.update(filtered[..<Self.batch], into: &compressed)
-            filtered.removeFirst(Self.batch)
+            compressor.update(filtered.prefix(Self.batch), into: &compressed)
+            filtered.removeFirst(min(Self.batch, filtered.count))
             give(into: &output)
         }
         row += 1
-        if row == passes[pass].height {
+        if row == size.height {
             row = 0
-            pass += 1
+            passes = passes.dropFirst()
             previous.removeAll(keepingCapacity: true)
         }
     }
@@ -191,11 +183,10 @@ extension W3C.PNG.Encoder {
         var compressed = compressed
         last.update(filtered, into: &compressed)
         last.finish(into: &compressed)
-        var start = compressed.startIndex
-        while start < compressed.endIndex {
-            let end = compressed.index(start, offsetBy: chunkLength, limitedBy: compressed.endIndex) ?? compressed.endIndex
-            W3C.PNG.append(.idat, compressed[start..<end], to: &output)
-            start = end
+        var rest = compressed[...]
+        while !rest.isEmpty {
+            W3C.PNG.append(.idat, rest.prefix(Int(chunkLength)), to: &output)
+            rest = rest.dropFirst(Int(chunkLength))
         }
         for chunk in metadata.chunks(at: .afterData) {
             W3C.PNG.append(chunk.kind, chunk.data, to: &output)
@@ -203,46 +194,54 @@ extension W3C.PNG.Encoder {
         W3C.PNG.append(.iend, [], to: &output)
     }
 
-    private static var batch: Int { 1 << 16 }
+    private static var batch: Int { 65536 }
 
     private mutating func give<Output>(into output: inout Output)
     where Output: RangeReplaceableCollection, Output.Element == Byte {
-        var start = compressed.startIndex
-        while compressed.endIndex - start >= chunkLength {
-            W3C.PNG.append(.idat, compressed[start..<(start + chunkLength)], to: &output)
-            start += chunkLength
+        var rest = compressed[...]
+        while rest.count >= chunkLength {
+            W3C.PNG.append(.idat, rest.prefix(Int(chunkLength)), to: &output)
+            rest = rest.dropFirst(Int(chunkLength))
         }
-        compressed.removeFirst(start)
+        let held = rest.count
+        rest = []
+        compressed.removeFirst(compressed.count - held)
     }
 
-    private mutating func filter(_ current: ArraySlice<Byte>) {
-        let bytesPerPixel = (colorType.channels * bitDepth + 7) / 8
+    private mutating func filter(_ current: ArraySlice<Byte>, rows: Int) {
+        let bytesPerPixel = layout.bytesPerPixel
         let above = previous.isEmpty ? nil : previous[...]
-        var chosen = candidates[0]
-        var lowest = Int.max
-        for candidate in candidates {
-            attempt.removeAll(keepingCapacity: true)
-            attempt.reserveCapacity(current.count)
-            candidate.apply(to: current, previous: above, bytesPerPixel: bytesPerPixel, into: &attempt)
-            guard candidates.count > 1 else {
-                swap(&best, &attempt)
-                break
-            }
-            let sum = attempt.reduce(0) { $0 + Int(Int8(bitPattern: $1.underlying).magnitude) }
-            if sum < lowest {
-                lowest = sum
-                chosen = candidate
-                swap(&best, &attempt)
+        var chosen = W3C.PNG.Filter.none
+        if let fixed {
+            best.removeAll(keepingCapacity: true)
+            best.reserveCapacity(current.count)
+            fixed.apply(to: current, previous: above, bytesPerPixel: bytesPerPixel, into: &best)
+            chosen = fixed
+        } else {
+            var lowest = Int.max
+            for candidate in W3C.PNG.Filter.allCases {
+                attempt.removeAll(keepingCapacity: true)
+                attempt.reserveCapacity(current.count)
+                candidate.apply(to: current, previous: above, bytesPerPixel: bytesPerPixel, into: &attempt)
+                let sum = attempt.reduce(0) { $0 &+ Int(Int8(bitPattern: $1.underlying).magnitude) }
+                if sum < lowest {
+                    lowest = sum
+                    chosen = candidate
+                    swap(&best, &attempt)
+                }
             }
         }
         if row == 0 {
-            let length = current.count + 1
-            filtered.reserveCapacity(length * min(passes[pass].height, Self.batch / length + 1))
+            reserve(rows: rows, of: current.count + 1)
         }
         filtered.append(chosen.byte)
         filtered.append(contentsOf: best)
         previous.removeAll(keepingCapacity: true)
         previous.append(contentsOf: current)
+    }
+
+    private mutating func reserve(rows: Int, of length: Int) {
+        filtered.reserveCapacity(length &* min(rows, Self.batch / max(length, 1) &+ 1))
     }
 
     private mutating func start<Output>(into output: inout Output)
@@ -252,9 +251,9 @@ extension W3C.PNG.Encoder {
         output.append(contentsOf: W3C.PNG.signature)
 
         var header: [Byte] = []
-        UInt32(width).bytes(into: &header, endianness: .big)
-        UInt32(height).bytes(into: &header, endianness: .big)
-        header.append(Byte(UInt8(bitDepth)))
+        layout.size.columns.bytes(into: &header, endianness: .big)
+        layout.size.rows.bytes(into: &header, endianness: .big)
+        header.append(layout.bitDepth.byte)
         header.append(colorType.byte)
         header.append(contentsOf: [Byte(0), Byte(0), interlacing.byte])
         W3C.PNG.append(.ihdr, header, to: &output)
