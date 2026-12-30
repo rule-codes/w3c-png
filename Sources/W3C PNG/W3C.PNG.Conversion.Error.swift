@@ -3,7 +3,7 @@ public import W3C
 
 extension W3C.PNG.Conversion {
 
-    public enum Error: Swift::Error, Sendable, Hashable {
+    public enum Error: Swift::Error, Hashable {
 
         case index(UInt8, x: Ordinal, y: Ordinal)
 
