@@ -1,129 +1,122 @@
 [
   {
     "place": "Sources/W3C PNG/W3C.PNG.Adam7.swift extract precondition",
-    "digest": "ef6a47aea5e33362-6a60f3b9ff541e49",
+    "digest": "ef6a47aea5e33362-cd9e3804bac41853",
     "claim": "safe",
     "reason": "size.height &* scanline is the size of one pass. size(of:) gives no more rows and columns than the image has, and both are at least 1, so the product is at most the bytes of the image, which Image.init compared with rawPixels.count: it fits an Int and is above 0.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Adam7.swift copy index",
-    "digest": "a6ce3a9aa1fd22ea-b708b659200eea8c",
+    "digest": "a6ce3a9aa1fd22ea-b67c37e3555ecdea",
     "claim": "safe",
     "reason": "copy(from:at:index:to:at:index:bitsPerPixel:) has two callers. extract(from:) writes into the array it made for height times scanline bytes, at y and x below that size. place(_:width:at:) in Scanlines writes into picture, which extend(toRow:) made y + 1 rows long just before, at a column that size(of:) keeps below the width. offset stays below the whole bytes of one pixel, so the index is inside the row.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Adam7.swift copy index",
-    "digest": "a5be955bb95defa4-b708b659200eea8c",
+    "digest": "a5be955bb95defa4-b67c37e3555ecdea",
     "claim": "safe",
     "reason": "copy(from:at:index:to:at:index:bitsPerPixel:) has two callers. extract(from:) reads rawPixels of an image at a row and a column that size(of:) keeps below the height and width of the image, and Image.init only takes rawPixels of layout.byteCount bytes, while init(checked:) gets the rows Scanlines gave for that layout. place(_:width:at:) in Scanlines reads line at columns below the width of the pass, after read(_:_:) compared line.count with the bytes of such a row. offset stays below the whole bytes of one pixel, so the index is inside the row.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Adam7.swift copy index",
-    "digest": "c295fbfc236a6c81-b708b659200eea8c",
+    "digest": "c295fbfc236a6c81-b67c37e3555ecdea",
     "claim": "safe",
     "reason": "copy(from:at:index:to:at:index:bitsPerPixel:) has two callers. extract(from:) reads rawPixels of an image at a row and a column that size(of:) keeps below the height and width of the image, and Image.init only takes rawPixels of layout.byteCount bytes, while init(checked:) gets the rows Scanlines gave for that layout. place(_:width:at:) in Scanlines reads line at columns below the width of the pass, after read(_:_:) compared line.count with the bytes of such a row. The bit of the pixel divided by 8 is a byte of that row.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Adam7.swift copy index",
-    "digest": "627408e7eed89312-b708b659200eea8c",
+    "digest": "627408e7eed89312-b67c37e3555ecdea",
     "claim": "safe",
     "reason": "copy(from:at:index:to:at:index:bitsPerPixel:) has two callers. extract(from:) writes into the array it made for height times scanline bytes, at y and x below that size. place(_:width:at:) in Scanlines writes into picture, which extend(toRow:) made y + 1 rows long just before, at a column that size(of:) keeps below the width. The bit of the pixel divided by 8 is a byte of that row.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Encoder.swift give precondition",
-    "digest": "ef0e00d2b1e818a8-3d29222bf740cd16",
+    "digest": "ef0e00d2b1e818a8-ff79b9f01850e708",
     "claim": "safe",
     "reason": "held is the count of rest, which starts as all of compressed and only gets shorter by dropFirst, while the loop leaves compressed as it is. So compressed.count - held is from 0 to compressed.count.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Filter.swift apply index",
-    "digest": "452fd4edec2b50bc-4bdb2c59233f873e",
+    "digest": "452fd4edec2b50bc-245c251833883828",
     "claim": "safe",
     "reason": "offset counts the bytes of scanline from 0, so it is below its count, and hasLeft in the line above says that offset is at least bytesPerPixel. The index is from startIndex to below endIndex.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Filter.swift apply index",
-    "digest": "47462d50211ed209-4bdb2c59233f873e",
+    "digest": "47462d50211ed209-245c251833883828",
     "claim": "safe",
     "reason": "Encoder.filter(_:rows:) is the only caller. It hands over as previous the row of the write before, or nil where that is empty. write(_:of:into:) empties previous at the end of a pass, and both update(_:into:) and write(rows:of:into:) hand over rows of the length of the pass, so previous is as long as scanline and offset is below its count.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Filter.swift apply index",
-    "digest": "c3bcc793cb7926c3-4bdb2c59233f873e",
+    "digest": "c3bcc793cb7926c3-245c251833883828",
     "claim": "safe",
     "reason": "Encoder.filter(_:rows:) is the only caller. It hands over as previous the row of the write before, or nil where that is empty. write(_:of:into:) empties previous at the end of a pass, so previous is as long as scanline. hasLeft says that offset is at least bytesPerPixel, and offset is below the count.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Image+init.swift position arithmetic",
-    "digest": "e9d301a1d5b8b024-eb81e3dd42a12bb9",
+    "digest": "e9d301a1d5b8b024-5501e0f54ab0f1c3",
     "claim": "safe",
     "reason": "Every caller (narrow, requireGray, transparentColor) hands on the width that Image.init took from layout.size.width, and Size.init gives nil for 0 columns. The width is at least 1.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Image+init.swift position arithmetic",
-    "digest": "f2a9a63bc0ef7136-eb81e3dd42a12bb9",
+    "digest": "f2a9a63bc0ef7136-5501e0f54ab0f1c3",
     "claim": "safe",
     "reason": "Every caller (narrow, requireGray, transparentColor) hands on the width that Image.init took from layout.size.width, and Size.init gives nil for 0 columns. The width is at least 1, so neither a zero nor a -1 divides.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Image+samples.swift sample index",
-    "digest": "2dbe690185a66c24-8fbf617c8ef762b5",
+    "digest": "2dbe690185a66c24-d94eb16c962ff647",
     "claim": "safe",
     "reason": "The callers, samples and color(x:y:) through pixels(_:), hand over a row from 0..<height and a sample below width times channels. rawPixels has height rows of scanlineByteCount bytes: Image.init compares its count with layout.byteCount, and init(checked:) gets the rows Scanlines gave for that layout.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Image+samples.swift sample index",
-    "digest": "0ef6a0fb0ef32549-8fbf617c8ef762b5",
+    "digest": "0ef6a0fb0ef32549-d94eb16c962ff647",
     "claim": "safe",
     "reason": "This is read only at 16 bits, where each sample is two bytes of the row, so the byte after an even start is in the row too. The callers, samples and color(x:y:) through pixels(_:), hand over a row from 0..<height and a sample below width times channels, and rawPixels has layout.byteCount bytes, which Image.init compares.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Sample.swift rescale arithmetic",
-    "digest": "c97b09442b6d45c8-1962ba5e6a843617",
+    "digest": "c97b09442b6d45c8-a0e68b57c30a67e5",
     "claim": "safe",
     "reason": "input is one of two values. It is the maximum of a bit depth or 255, which sampleMaximum gives and BitDepth.maximum states as 1, 3, 15, 255 or 65535. Or it is the low 16 bits of Sample.max, in narrow, and the largest value of an unsigned FixedWidthInteger has every bit set. Neither is 0.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Scanlines.swift reverse index",
-    "digest": "1526a58b1f153f26-56552953a08e4d76",
+    "digest": "1526a58b1f153f26-bd56e0fd883f84e8",
     "claim": "safe",
     "reason": "i is an index of line, and hasLeft in the line above the call says that it is at least bytesPerPixel. So i - bytesPerPixel is from 0 to below line.count.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Scanlines.swift reverse index",
-    "digest": "ceaeab9c6cd061da-56552953a08e4d76",
+    "digest": "ceaeab9c6cd061da-bd56e0fd883f84e8",
     "claim": "safe",
     "reason": "isFirst is true where previous is empty, and then nothing is read. Else give(_:_:_:_:) swapped in the line before of the same pass, for it empties previous at the end of a pass, and read(_:_:) calls it only with a line of scanlineByteCount(size) bytes. So previous is as long as line, and i is an index of line.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Scanlines.swift reverse index",
-    "digest": "53919724d513dd91-56552953a08e4d76",
+    "digest": "53919724d513dd91-bd56e0fd883f84e8",
     "claim": "safe",
     "reason": "It is read only where previous is not empty and i is at least bytesPerPixel. give(_:_:_:_:) then swapped in the line before of the same pass, for it empties previous at the end of a pass, and read(_:_:) calls it only with a line of scanlineByteCount(size) bytes. So previous is as long as line.",
-    "writer": 9653
-  },
-  {
-    "place": "Sources/W3C PNG/W3C.PNG.Scanlines.swift extend unseen",
-    "digest": "e73c3e735542df20-db9073924c494c4f",
-    "claim": "safe",
-    "reason": "repeatElement(_:count:) asks for a count of at least 0. max(_:0) gives one for every value of count and picture.count.",
-    "writer": 9653
+    "writer": 11708
   },
   {
     "place": "Sources/W3C PNG/W3C.PNG.Image+pixels.swift W3C.PNG.Image.pixels unrun",
