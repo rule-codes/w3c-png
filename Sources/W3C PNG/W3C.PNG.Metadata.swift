@@ -115,7 +115,7 @@ extension W3C.PNG.Metadata {
         if let histogram, histogram.frequencies.count != palette?.count {
             return .hIST
         }
-        if Set(suggestedPalettes.map(\.name)).count != suggestedPalettes.count {
+        if Set(suggestedPalettes.map({ $0.name })).count != suggestedPalettes.count {
             return .sPLT
         }
         return unrecognized.first { !$0.fits(palette: palette) }?.chunk.kind
@@ -138,7 +138,7 @@ extension W3C.PNG.Metadata {
     }
 
     func chunks(at position: Unrecognized.Position) -> [W3C.PNG.Chunk] {
-        unrecognized.lazy.filter { $0.position == position }.map(\.chunk)
+        unrecognized.lazy.filter { $0.position == position }.map({ $0.chunk })
     }
 
     private func chunk(_ kind: W3C.PNG.Chunk.Kind, _ data: [Byte]?) -> [W3C.PNG.Chunk] {

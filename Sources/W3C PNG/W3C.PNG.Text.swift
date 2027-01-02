@@ -65,10 +65,10 @@ extension W3C.PNG.Text {
         guard
             fields.count == 3,
             let text = compression == .zlib ? W3C.PNG.inflated(fields[2], budget: &budget) : Array(fields[2]),
-            let tag = String(validating: fields[0].lazy.map(\.underlying), as: UTF8.self),
+            let tag = String(validating: fields[0].lazy.map({ $0.underlying }), as: UTF8.self),
             let language = tag.isEmpty ? .some(nil) : Language(tag).map(Optional.some),
-            let translation = String(validating: fields[1].lazy.map(\.underlying), as: UTF8.self),
-            let string = String(validating: text.lazy.map(\.underlying), as: UTF8.self)
+            let translation = String(validating: fields[1].lazy.map({ $0.underlying }), as: UTF8.self),
+            let string = String(validating: text.lazy.map({ $0.underlying }), as: UTF8.self)
         else { return nil }
         self.init(
             keyword: keyword,
@@ -104,7 +104,7 @@ extension W3C.PNG.Text {
                 data.append(contentsOf: field.utf8.lazy.map { Byte($0) })
                 data.append(Byte(0))
             }
-            text = string.utf8.map { Byte($0) }
+            text = [Byte](utf8: string)
         }
         return data + (compression == .zlib ? IETF.RFC.`1950`.compress(text, level: level) : text)
     }

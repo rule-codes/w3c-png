@@ -18,7 +18,7 @@ extension W3C.PNG {
 extension W3C.PNG.SignificantBits {
 
     init?(parsing data: ArraySlice<Byte>) {
-        let bits = data.prefix(5).map(\.underlying)
+        let bits = data.prefix(5).map({ $0.underlying })
         switch bits.count {
         case 1: self = .gray(bits[0])
         case 2: self = .grayAlpha(gray: bits[0], alpha: bits[1])
@@ -37,7 +37,7 @@ extension W3C.PNG.SignificantBits {
         }
     }
 
-    var data: [Byte] { bits.map { Byte($0) } }
+    var data: [Byte] { [Byte](bitPatterns: bits) }
 
     func fits(colorType: W3C.PNG.ColorType, bitDepth: W3C.PNG.BitDepth) -> Bool {
         let channels = colorType == .indexed ? 3 : colorType.channels

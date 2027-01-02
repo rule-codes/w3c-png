@@ -33,7 +33,7 @@ extension W3C.PNG {
 extension W3C.PNG.Time {
 
     init?(parsing data: ArraySlice<Byte>) {
-        let fields = data.map(\.underlying)
+        let fields = data.map({ $0.underlying })
         guard fields.count == 7 else { return nil }
         self.init(
             year: UInt16(fields[0]) << 8 | UInt16(fields[1]),

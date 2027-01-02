@@ -33,7 +33,7 @@ extension W3C.PNG.Image {
             try Self.requireGray(colors, width: width)
             let key = try Self.transparentColor(colors, width: width, opaque: maximum)
             metadata.transparency = key.map { .gray($0.red) }
-            samples = colors.map(\.red)
+            samples = colors.map({ $0.red })
 
         case .rgb:
             let key = try Self.transparentColor(colors, width: width, opaque: maximum)
