@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "W3C PNG", targets: ["W3C PNG"])
+        .library(name: "W3C PNG", targets: ["W3C PNG"]),
+        .library(name: "W3C PNG Test Support", targets: ["W3C PNG Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/w3c-publications", branch: "main"),
@@ -58,10 +59,20 @@ let package = Package(
                 .product(name: "Product Macro", package: "product"),
             ]
         ),
+        .target(
+            name: "W3C PNG Test Support",
+            dependencies: [
+                .target(name: "W3C PNG"),
+                .product(name: "W3C", package: "w3c-publications"),
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "W3C PNG Tests",
             dependencies: [
                 .target(name: "W3C PNG"),
+                .target(name: "W3C PNG Test Support"),
+                .product(name: "W3C", package: "w3c-publications"),
                 .product(name: "CRC", package: "crc"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Cardinal", package: "cardinal"),
