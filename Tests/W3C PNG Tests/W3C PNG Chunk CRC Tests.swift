@@ -23,12 +23,12 @@ extension `W3C PNG Chunk CRC Tests` {
         private static func flipping(_ index: Int) -> [Byte] {
             var bytes = valid
             bytes[index] ^= 0x01
-            return bytes.map(Byte.init(bitPattern:))
+            return [Byte](bitPatterns: bytes)
         }
 
         @Test
         func `a PNG with correct chunk CRCs decodes`() throws {
-            let image = try W3C.PNG.parse(Self.valid.map(Byte.init(bitPattern:)))
+            let image = try W3C.PNG.parse([Byte](bitPatterns: Self.valid))
             #expect(image.rawPixels == [Byte(bitPattern: 0x7F)])
         }
 

@@ -10,7 +10,7 @@ extension `W3C.PNG.Metadata Tests` {
     typealias Chunks = `W3C.PNG.Chunk Tests`
 
     static func stored(_ bytes: [UInt8]) -> [UInt8] {
-        IETF.RFC.`1950`.compress(bytes.map { Byte($0) }, level: .none).map(\.underlying)
+        IETF.RFC.`1950`.compress([Byte](bitPatterns: bytes), level: .none).map(\.underlying)
     }
 
     static func file(

@@ -10,7 +10,7 @@ extension `W3C.PNG.Chunk Tests` {
     typealias Kind = W3C.PNG.Chunk.Kind
 
     static func chunk(_ kind: Kind, _ data: [UInt8] = []) -> W3C.PNG.Chunk {
-        W3C.PNG.Chunk(checked: kind, data: data.map { Byte($0) })
+        W3C.PNG.Chunk(checked: kind, data: [Byte](bitPatterns: data))
     }
 
     static func header(bitDepth: UInt8 = 8, colorType: W3C.PNG.ColorType = .grayscale) -> W3C.PNG.Chunk {
@@ -142,7 +142,7 @@ extension `W3C.PNG.Chunk Tests` {
         @Test
         func `A chunk type with a byte that is no letter is invalid`() {
             var output = Tests.file([Tests.header()])
-            let body: [Byte] = [0x61, 0x62, 0x31, 0x64].map { Byte($0) }
+            let body: [Byte] = [Byte](bitPatterns: [0x61, 0x62, 0x31, 0x64])
             output += [Byte](repeating: Byte(0), count: 4) + body
             let checksum = CRC<UInt32>.checksum(body, .v42)
             output += [24, 16, 8, 0].map { Byte(UInt8(truncatingIfNeeded: checksum >> $0)) }

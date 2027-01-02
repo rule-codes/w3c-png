@@ -45,7 +45,7 @@ struct `W3C.PNG.Image+pixels Tests` {
         metadata.transparency = transparency
         return try W3C.PNG.Image(
             width: Cardinal(UInt(rows[0].count / colorType.channels)),
-            height: Cardinal(UInt(rows.count)),
+            height: Cardinal(counting: rows),
             colorType: colorType,
             bitDepth: Cardinal(UInt(bitDepth)),
             rawPixels: packed(rows, bitDepth: bitDepth),
@@ -193,7 +193,7 @@ struct `W3C.PNG.Image+pixels Tests` {
         _ colorType: W3C.PNG.ColorType,
         _ bitDepth: Cardinal
     ) throws -> W3C.PNG.Conversion.Error? {
-        let raster = try Raster(width: Cardinal(UInt(pixels.count)), height: 1, pixels: pixels)
+        let raster = try Raster(width: Cardinal(counting: pixels), height: 1, pixels: pixels)
         do throws(W3C.PNG.Conversion.Error) {
             _ = try W3C.PNG.Image(raster, colorType: colorType, bitDepth: bitDepth)
             return nil

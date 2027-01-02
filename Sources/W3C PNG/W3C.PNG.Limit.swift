@@ -12,9 +12,9 @@ extension W3C.PNG {
         public let size: Cardinal
 
         public init(
-            width: Cardinal = Cardinal(UInt.max),
-            height: Cardinal = Cardinal(UInt.max),
-            size: Cardinal = Cardinal(UInt.max)
+            width: Cardinal = Cardinal.max,
+            height: Cardinal = Cardinal.max,
+            size: Cardinal = Cardinal.max
         ) {
             self.width = width
             self.height = height

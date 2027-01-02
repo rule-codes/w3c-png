@@ -52,7 +52,7 @@ extension W3C.PNG {
 
 extension W3C.PNG {
 
-    static let signature: [Byte] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A].map(Byte.init(bitPattern:))
+    static let signature: [Byte] = [Byte](bitPatterns: [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
 
     static func append<Output>(
         _ kind: Chunk.Kind,

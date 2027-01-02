@@ -17,7 +17,7 @@ extension `W3C PNG Header Tests` {
         let length = UInt32(data.count)
         var bytes: [UInt8] = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]
         bytes += [24, 16, 8, 0].map { UInt8(truncatingIfNeeded: length >> $0) }
-        var result = bytes.map(Byte.init(bitPattern:))
+        var result = [Byte](bitPatterns: bytes)
         result += body
         result += [24, 16, 8, 0].map { Byte(bitPattern: UInt8(truncatingIfNeeded: crc >> $0)) }
         return result
